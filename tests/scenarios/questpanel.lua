@@ -61,6 +61,8 @@ local menuShare
 ZNS.QuestPanel.Menu(UIParent, 33)
 for _, it in ipairs(STATE.menu.items) do if it.text == (SHARE_QUEST or "Share Quest") then menuShare = it end end
 OUT("menu share not shareable: disabled " .. tostring(menuShare and menuShare.disabled))
+PICK("Wowhead")
+OUT(("menu wowhead: %s %s"):format(tostring(STATE.popup and STATE.popup[1]), tostring(STATE.popup and STATE.popup.data)))
 STATE.notPushable = nil
 Shown33()
 shareButton:Click()

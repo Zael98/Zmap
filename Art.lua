@@ -22,6 +22,7 @@ local ART_W, ART_H, TILE = 1002, 668, 256
 local MASKS = ns.MEDIA .. "Masks\\"
 local MAX_TILES = 90            -- minimap tiles at once (more means we are too far out for them anyway)
 local DIM = { 0.78, 0.76, 0.72 } -- unexplored overlays, when dimmed (with some of their colour taken out)
+local MARK = { 1, 0.5, 0.2 }     -- ... when highlighted: each area you have still to discover stands out in its shape
 local DIM_DESAT = 0.35
 local SEAM = 1 + 1 / 256         -- terrain tiles overlap by a hair, so no seam shows between them
 
@@ -265,10 +266,15 @@ function Art.Undiscovered(u, v)
     return Art.Exploration(u, v) == "unseen"
 end
 
--- a texture of a part you have not discovered, as "Unexplored areas" says: shown as it is, dimmed or hidden
+-- a texture of a part you have not discovered, as "Unexplored areas" says: shown as it is, dimmed, hidden or
+-- highlighted
 local function Unexplored(tex, undiscovered)
     local mode = ns.Opt("unexplored")
-    if not undiscovered or mode == "show" then
+    if undiscovered and mode == "mark" then
+        tex:SetVertexColor(MARK[1], MARK[2], MARK[3])
+        if tex.SetDesaturation then tex:SetDesaturation(0) end
+        tex:Show()
+    elseif not undiscovered or mode == "show" then
         tex:SetVertexColor(1, 1, 1)
         if tex.SetDesaturation then tex:SetDesaturation(0) end
         tex:Show()
@@ -289,7 +295,7 @@ function Art.ApplyExplored(mapID)
     local t = Art.Tint(mapID)
     local none = explored ~= nil and next(explored) == nil and #z.overlays > 0
     for _, tex in ipairs(z.base) do
-        if not none or mode == "show" then
+        if not none or mode == "show" or mode == "mark" then
             tex:SetVertexColor(t[1], t[2], t[3])
             if tex.SetDesaturation then tex:SetDesaturation(0) end
             tex:Show()
@@ -305,7 +311,12 @@ function Art.ApplyExplored(mapID)
         local seen = not explored or explored[o.first] == true
         o.explored = seen
         for _, tex in ipairs(o.tex) do
-            if seen or mode == "show" then
+            if not seen and mode == "mark" then
+                tex:SetVertexColor(MARK[1] * t[1], MARK[2] * t[2], MARK[3] * t[3])
+                if tex.SetDesaturation then tex:SetDesaturation(0) end
+                tex:SetDrawLayer("ARTWORK", 0)
+                tex:Show()
+            elseif seen or mode == "show" then
                 tex:SetVertexColor(t[1], t[2], t[3])
                 if tex.SetDesaturation then tex:SetDesaturation(0) end
                 tex:SetDrawLayer("ARTWORK", seen and 1 or 0)

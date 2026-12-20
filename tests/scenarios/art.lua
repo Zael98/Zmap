@@ -180,6 +180,11 @@ STATE.explored = "never"
 EVENT("MAP_EXPLORATION_UPDATED")
 OUT(("never visited: hidden %d, shown %d"):format(Overlays(function(w) return not w.shown end),
     Overlays(function(w) return w.shown end)))
+-- highlighted: what you have still to discover is drawn, in another colour, so each area stands out
+ZNS.SetOpt("unexplored", "mark")
+local function Marked(w) return w.shown and w.color and w.color[1] > w.color[3] * 2 end
+OUT(("highlighted: never visited marked %d, hidden %d"):format(Overlays(Marked), Overlays(function(w) return not w.shown end)))
+ZNS.SetOpt("unexplored", "hide")
 -- the zones' base (parchment and mountains): hidden too in a zone never visited, shown in one explored in part
 local function Bases(test)
     local n = 0

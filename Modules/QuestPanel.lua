@@ -42,6 +42,33 @@ local function LinkQuest(id)
     return true
 end
 
+-- a quest's page on Wowhead (Forever's database, in your language): an addon cannot open a browser, so the address
+-- waits in a box to copy
+local WOWHEAD_LANG = { deDE = "de/", esES = "es/", esMX = "es/", frFR = "fr/", itIT = "it/", ptBR = "pt/", ruRU = "ru/",
+    koKR = "ko/", zhCN = "cn/", zhTW = "tw/" }
+function QP.WowheadURL(id)
+    return ("https://www.wowhead.com/%sforever/quest=%d"):format(WOWHEAD_LANG[GetLocale()] or "", id)
+end
+
+local function CopyURL(url)
+    if not StaticPopupDialogs then return end
+    StaticPopupDialogs.ZMAP_COPY_URL = StaticPopupDialogs.ZMAP_COPY_URL or {
+        text = "%s", button1 = CLOSE or "Close", hasEditBox = true, editBoxWidth = 320,
+        timeout = 0, whileDead = true, hideOnEscape = true,
+        OnShow = function(self, data)
+            local edit = self.editBox or (self.GetEditBox and self:GetEditBox())
+            if edit then
+                edit:SetText(data)
+                edit:HighlightText()
+                edit:SetFocus()
+            end
+        end,
+        EditBoxOnEscapePressed = function(edit) edit:GetParent():Hide() end,
+        EditBoxOnEnterPressed = function(edit) edit:GetParent():Hide() end,
+    }
+    StaticPopup_Show("ZMAP_COPY_URL", L.COPY_URL, nil, url)
+end
+
 local function SortName(mode)
     if mode == "level" then return L.QUEST_SORT_LEVEL elseif mode == "near" then return L.QUEST_SORT_NEAR end
     return L.QUEST_SORT_ZONE
@@ -774,6 +801,7 @@ function QP.Menu(owner, id)
         local watched = C_QuestLog.GetQuestWatchType(id) ~= nil
         root:CreateButton(watched and G("UNTRACK_QUEST", "Untrack Quest") or G("TRACK_QUEST", "Track Quest"), function() QP.ToggleWatch(id) end)
         if GetQuestLink then root:CreateButton(L.QUEST_LINK, function() LinkQuest(id) end) end
+        root:CreateButton(L.QUEST_WOWHEAD, function() CopyURL(QP.WowheadURL(id)) end)
         local share = root:CreateButton(G("SHARE_QUEST", "Share Quest"), function() QP.Share(id) end)
         if not QP.CanShare(id) and share.SetEnabled then share:SetEnabled(false) end
         root:CreateButton(G("ABANDON_QUEST_ABBREV", "Abandon"), function() QP.Abandon(id) end)

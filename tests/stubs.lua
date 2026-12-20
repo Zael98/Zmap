@@ -717,7 +717,8 @@ function GetQuestLogRewardMoney() return STATE.rewardMoney or 0 end
 function GetQuestLogRewardXP() return 0 end
 function GetMoneyString(m) return m .. " cobre" end
 function QuestLogPushQuest(i) STATE.shared = i end
-function StaticPopup_Show(name, text) STATE.popup = { name, text } end
+StaticPopupDialogs = {}
+function StaticPopup_Show(name, text, text2, data) STATE.popup = { name, text, data = data } end
 -- talking to an NPC: STATE.offered = { questID, ... } (the quests it offers)
 C_GossipInfo = C_GossipInfo or {}
 C_GossipInfo.GetAvailableQuests = function()

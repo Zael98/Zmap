@@ -34,7 +34,7 @@ local LAYERS = {
     { "handynotes", "OPT_HANDYNOTES", I .. "INV_Misc_Note_02", addon = "HandyNotes", group = "LAYER_GROUP_TRAVEL" },
     { "minimapPins", "OPT_MINIMAP_PINS", I .. "INV_Letter_15", group = "LAYER_GROUP_MINIMAP" },
 }
-local UNEXPLORED = { "show", "dim", "hide" }
+local UNEXPLORED = { "show", "dim", "hide", "mark" }
 
 -- herbs and ore are only offered to whom has Herbalism or Mining
 -- (and HandyNotes' layer to whom has HandyNotes)
@@ -504,7 +504,7 @@ local function Build()
     Check(content, "fadeMoving", L.OPT_FADE, 16, y - 72, L.OPT_FADE_TIP)
     Cycle(content, "openOn", L.OPT_OPEN_ON, { "player", "last" }, { L.OPEN_PLAYER, L.OPEN_LAST }, 20, y - 104)
     Cycle(content, "unexplored", L.OPT_UNEXPLORED, UNEXPLORED,
-        { L.UNEXPLORED_show, L.UNEXPLORED_dim, L.UNEXPLORED_hide }, 20, y - 130)
+        { L.UNEXPLORED_show, L.UNEXPLORED_dim, L.UNEXPLORED_hide, L.UNEXPLORED_mark }, 20, y - 130)
     Check(content, "hideUnexploredIcons", L.OPT_UNEXPLORED_ICONS, 16, y - 154, L.OPT_UNEXPLORED_ICONS_TIP)
     Stepper(content, "iconScale", L.OPT_ICON_SIZE, 0.6, 2, 0.1, 20, y - 184)
     Stepper(content, "fadeAlpha", L.OPT_FADE_ALPHA, 0.2, 1, 0.05, 20, y - 210)
