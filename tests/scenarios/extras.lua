@@ -209,6 +209,25 @@ OUT("minimap pins: " .. minimapPins)
 -- herbs and ore are not Zmap's on the minimap, with their layers on (as here): the data only knows where they can
 -- grow; the game's own tracking (Find Herbs, Find Minerals) shows the ones there now
 OUT("minimap herbs and ore: " .. minimapNodes)
+-- standing still, the minimap is not drawn again (each tick used to place every quest giver of the world again);
+-- moving, it is; and it only looks at the marks of your continent
+ZNS.SetOpt("minimapQuests", true)
+ZNS.SetOpt("available", true)
+FRAMES(3, 0.1)
+local toYards, real = 0, ZNS.Geo.ToYards
+ZNS.Geo.ToYards = function(...)   -- (those of the minimap's pins)
+    local src = debug.getinfo(2, "S").source or ""
+    if src:find("Minimap", 1, true) then toYards = toYards + 1 end
+    return real(...)
+end
+FRAMES(5, 0.1)
+local still = toYards
+STATE.player.wx = STATE.player.wx + 30
+FRAMES(2, 0.1)
+ZNS.Geo.ToYards = real
+local everywhere, here = #ZNS.QuestMap.Givers(), #ZNS.QuestMap.In("givers", 0)
+OUT(("minimap standing still: worked out %d, after moving %s; givers looked at %s"):format(still,
+    tostring(toYards > still), tostring(here > 0 and here < everywhere)))
 
 -- a dungeon: its own map inside, and from its entrance
 ZNS.Map.Close()

@@ -100,7 +100,7 @@ CHECKS = {
                        r"^call of water: objective 1436, turn-in 1436, next giver 1436; horde's still 1421$",
                        r"^utilities: mailbox true, anvil true, tooltip .+", r"^guild without zmap: 2, tooltip .*Sin Zmap.*",
                        r"^apart: true$", r"^minimap pins: [1-9]\d*$",
-                       r"^minimap herbs and ore: 0$",
+                       r"^minimap standing still: worked out 0, after moving true; givers looked at true$", r"^minimap herbs and ore: 0$",
                        r"^inside deadmines: shown true$",
                        r"^back to the world: true$", r"^journal: button true, opened Blackrock Depths/boss, shown 1; wing Scarlet Monastery: Graveyard; your language Hall of Thanes; none nil$", r"^wings: Cementerio, Biblioteca, Arsenal, Catedral; journal on the library Scarlet Monastery: Library/boss$", r"^journal without DungeonJournal: button false$", r"^wing doors: monastery 4, library Monasterio Escarlata: Biblioteca at 85\.2 31\.9, opens floor 2; stratholme gates 2$", r"^deadmines bosses: 8, 1\. Rhahk'Zor, .*Cocinitas, 8\. Edwin VanCleef$", r"^brd: to floor 2, numbered on it true$",
                        r"^hall of thanes: shown true, bosses 4 \(1\. Faldrim Yunquemar\), placed 0, minimap tiles 6 of 6, its shape true$",

@@ -16,6 +16,7 @@ local completed, inLog, finished, logList = {}, {}, {}, {}
 local untracked = {}   -- the quests of your log you do not track (the option to show only the tracked ones)
 local Untracked, Standing, Knows
 local giverMarks, objectiveMarks   -- built from the quest log; nil: to build again
+local version, inInstance = 0, {}   -- (counts the builds; the marks of each kind by instance, made when asked)
 local byUnit = {}   -- [npcID] = { need = {quests}, gives = {quests}, takes = {quests} } (tooltips, nameplates)
 local doneParts = {}   -- [questID of your log] = { { [npcID] = true }, { [objectID] = true } }: its finished objectives' (DoneParts)
 local dirty = true
@@ -219,6 +220,8 @@ end
 local function Build()
     Scan()
     dirty = false
+    version = version + 1
+    inInstance = {}
     objectiveAreas = nil
     local level, race, class = UnitLevel("player") or 1, RaceBit(), ClassBit()
     local N = ns.Npcs
@@ -325,6 +328,22 @@ function QM.Objectives()
 end
 
 function QM.InLog() if dirty then Build() end return logList end
+
+-- The marks of one kind ("givers" or "objectives") on one continent (instance), and the version of the marks
+-- (it changes whenever they are built again): for the minimap, which needs only where you are, often.
+function QM.In(kind, instance)
+    local all = kind == "givers" and QM.Givers() or QM.Objectives()
+    local key = kind .. instance
+    local list = inInstance[key]
+    if not list then
+        list = {}
+        for _, mark in ipairs(all) do
+            if Geo.Instance(mark.m) == instance then list[#list + 1] = mark end
+        end
+        inInstance[key] = list
+    end
+    return list, version
+end
 
 -- what an NPC means for your quests: { need = {...}, gives = {...}, takes = {...} } or nil
 function QM.ForNpc(npc)
