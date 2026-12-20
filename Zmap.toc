@@ -14,7 +14,7 @@
 ## Author: Domi
 ## Version: 1.7.13
 ## IconTexture: Interface\AddOns\Zmap\Media\Icon
-## OptionalDeps: HandyNotes, ForeverDungeonJournal
+## OptionalDeps: HandyNotes, ForeverDungeonJournal, DungeonNav
 ## SavedVariables: ZmapDB
 ## SavedVariablesPerCharacter: ZmapCharDB
 ## AddonCompartmentFunc: Zmap_OnCompartmentClick

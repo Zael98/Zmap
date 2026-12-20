@@ -1,7 +1,8 @@
 # Zmap
 
-## 1.7.13 — Forever's boats, OpenMap guildmates, highlighted unexplored areas
+## 1.7.13 — You inside dungeons, Forever's boats, OpenMap guildmates, highlighted unexplored areas
 
+- **Your arrow inside dungeons** with **Dungeon Maps Navigation (DungeonNav)** installed: the dungeon's map shows where DungeonNav works out you are, and goes to the floor that holds you (a floor you pick stays for a while). Without DungeonNav nothing changes; its own option to locate you is followed.
 - **Forever's boats**: the Menethil Harbor boat sails one way round Menethil Harbor, Southshore and Auberdine, and Southshore now has its dock on the map. The new Stormwind Harbor boat to Auberdine is on the map too, and the route planner uses both.
 - **OpenMap users in your guild** are on your map, and they see you on theirs (only with "Share my position with my guild" on, never in instances or combat).
 - **Unexplored areas: highlighted**: a fourth choice draws each area you still have to discover in amber, in its own shape, to find what is left for exploration and Legacy points.

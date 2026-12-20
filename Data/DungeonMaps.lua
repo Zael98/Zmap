@@ -7,6 +7,7 @@ local _, ns = ...
 --   overlays (drawn whole) = { { w, h, x, y, fileIDs... }, ... } or nil }, ... },
 --   or a dungeon no game has a map of, its minimap: { { minimap tiles row by row (0: none) }, { names },
 --   crop = { top, left, bottom, right } } (the part of them shown, in tiles of the 64 x 64 terrain grid)
+--   world = { min x, min y, max x, max y }: the instance's world yards a picture covers (x north, y west)
 --   bosses = { { { names }, floor (0: its place is not known), x, y }, ... } } (floors and bosses in order)
 --   map: a battleground's uiMap (where the game places your group, its objectives and flags); capture: the
 --   seconds an assaulted objective takes to fall; conflicts: [the point of interest of an objective in
@@ -17,13 +18,13 @@ ns.DUNGEON_MAPS = {
     }, bosses = {
     } },
     [33] = { floors = {
-        { { 448226, 448230, 448231, 448232, 448233, 448234, 448235, 448236, 448237, 448227, 448228, 448229 }, { "The Courtyard", "El Patio", "El Patio", "Der Hof", "La cour", "Pátio", nil, "Внутренний двор", "안마당", "庭院", "庭院" } },
-        { { 448238, 448242, 448243, 448244, 448245, 448246, 448247, 448248, 448249, 448239, 448240, 448241 }, { "Dining Hall", "Comedor", "Comedor", "Speisesaal", "Salle à manger", "Refeitório", nil, "Обеденный зал", "연회장", "饭厅", "餐廳" } },
-        { { 448250, 448254, 448255, 448256, 448257, 448258, 448259, 448260, 448261, 448251, 448252, 448253 }, { "The Vacant Den", "El Cubil Vacío", "El Cubil Vacío", "Die Verwaiste Höhle", "Antre Vacant", "O Covil Vazio", nil, "Свободная берлога", "텅 빈 굴", "空巢", "空穴之地" } },
-        { { 448262, 448266, 448267, 448268, 448269, 448270, 448271, 448272, 448273, 448263, 448264, 448265 }, { "Lower Observatory", "Observatorio Inferior", "Observatorio inferior", "Tieferes Observatorium", "Observatoire Inférieur", "Observatório Inferior", nil, "Нижняя обсерватория", "관측소 하층", "下层瞭望台", "下層觀測所" } },
-        { { 448274, 448278, 448279, 448280, 448281, 448282, 448283, 448284, 448285, 448275, 448276, 448277 }, { "Upper Observatory", "Observatorio Superior", "Observatorio superior", "Oberes Observatorium", "Observatoire Supérieur", "Observatório Superior", nil, "Верхняя обсерватория", "관측소 상층", "上层瞭望台", "上層觀測所" } },
-        { { 448286, 448290, 448291, 448292, 448293, 448294, 448295, 448296, 448297, 448287, 448288, 448289 }, { "Lord Godfrey's Chamber", "Cámara de lord Godfrey", "Cámara de Lord Godfrey", "Lord Godfreys Kammer", "Chambre du seigneur Godfrey", "Câmara do Lorde Godfrey", nil, "Палата лорда Годфри", "고드프리 경의 방", "高弗雷勋爵的大厅", "高佛雷領主的房間" } },
-        { { 448298, 448302, 448303, 448304, 448305, 448306, 448307, 448308, 448309, 448299, 448300, 448301 }, { "The Wall Walk", "El Camino de la Muralla", "El Camino de la Muralla", "Der Wehrgang", "Le chemin de ronde", "Caminho da Ronda", nil, "Крепостной вал", "성벽 통로", "城墙走道", "巨牆步道" } },
+        { { 448226, 448230, 448231, 448232, 448233, 448234, 448235, 448236, 448237, 448227, 448228, 448229 }, { "The Courtyard", "El Patio", "El Patio", "Der Hof", "La cour", "Pátio", nil, "Внутренний двор", "안마당", "庭院", "庭院" }, world = { -319.9, 2003.8, -84.9, 2356.2 } },
+        { { 448238, 448242, 448243, 448244, 448245, 448246, 448247, 448248, 448249, 448239, 448240, 448241 }, { "Dining Hall", "Comedor", "Comedor", "Speisesaal", "Salle à manger", "Refeitório", nil, "Обеденный зал", "연회장", "饭厅", "餐廳" }, world = { -303.2, 2147.6, -161.6, 2360.0 } },
+        { { 448250, 448254, 448255, 448256, 448257, 448258, 448259, 448260, 448261, 448251, 448252, 448253 }, { "The Vacant Den", "El Cubil Vacío", "El Cubil Vacío", "Die Verwaiste Höhle", "Antre Vacant", "O Covil Vazio", nil, "Свободная берлога", "텅 빈 굴", "空巢", "空穴之地" }, world = { -193.2, 2103.8, -91.6, 2256.2 } },
+        { { 448262, 448266, 448267, 448268, 448269, 448270, 448271, 448272, 448273, 448263, 448264, 448265 }, { "Lower Observatory", "Observatorio Inferior", "Observatorio inferior", "Tieferes Observatorium", "Observatoire Inférieur", "Observatório Inferior", nil, "Нижняя обсерватория", "관측소 하층", "下层瞭望台", "下層觀測所" }, world = { -193.2, 2103.8, -91.6, 2256.2 } },
+        { { 448274, 448278, 448279, 448280, 448281, 448282, 448283, 448284, 448285, 448275, 448276, 448277 }, { "Upper Observatory", "Observatorio Superior", "Observatorio superior", "Oberes Observatorium", "Observatoire Supérieur", "Observatório Superior", nil, "Верхняя обсерватория", "관측소 상층", "上层瞭望台", "上層觀測所" }, world = { -193.2, 2103.8, -91.6, 2256.2 } },
+        { { 448286, 448290, 448291, 448292, 448293, 448294, 448295, 448296, 448297, 448287, 448288, 448289 }, { "Lord Godfrey's Chamber", "Cámara de lord Godfrey", "Cámara de Lord Godfrey", "Lord Godfreys Kammer", "Chambre du seigneur Godfrey", "Câmara do Lorde Godfrey", nil, "Палата лорда Годфри", "고드프리 경의 방", "高弗雷勋爵的大厅", "高佛雷領主的房間" }, world = { -182.5, 2080.8, -50.3, 2279.2 } },
+        { { 448298, 448302, 448303, 448304, 448305, 448306, 448307, 448308, 448309, 448299, 448300, 448301 }, { "The Wall Walk", "El Camino de la Muralla", "El Camino de la Muralla", "Der Wehrgang", "Le chemin de ronde", "Caminho da Ronda", nil, "Крепостной вал", "성벽 통로", "城墙走道", "巨牆步道" }, world = { -278.2, 2023.8, -96.6, 2296.2 } },
     }, bosses = {
         { { "Rethilgore", nil, nil, "Rotkralle", "Rethiltripe", nil, nil, "Ретилгор", "레실고어", "雷希戈尔", "雷希戈爾" }, 0, 0.000, 0.000 },
         { { "Razorclaw the Butcher", "Zarpador el Carnicero", "Zarpador el Carnicero", "Klingenklaue der Metzger", "Tranchegriffe le Boucher", "Garraguda, o Açougueiro", nil, "Остроклык Мясник", "도살자 칼날발톱", "屠夫拉佐克劳", "『屠夫』銳爪" }, 0, 0.000, 0.000 },
@@ -35,7 +36,7 @@ ns.DUNGEON_MAPS = {
         { { "Archmage Arugal", "Archimago Arugal", "Archimago Arugal", "Erzmagier Arugal", "Archimage Arugal", "Arquimago Arugal", nil, "Верховный маг Аругал", "대마법사 아루갈", "大法师阿鲁高", "大法師阿魯高" }, 0, 0.000, 0.000 },
     } },
     [34] = { floors = {
-        { { 455959, 455963, 455964, 455965, 455966, 455967, 455968, 455969, 455970, 455960, 455961, 455962 }, { "" } },
+        { { 455959, 455963, 455964, 455965, 455966, 455967, 455968, 455969, 455970, 455960, 455961, 455962 }, { "" }, world = { -31.5, -188.3, 220.6, 189.8 } },
     }, bosses = {
         { { "Targorr the Dread", "Targor el Pavoroso", "Targorr el Pavoroso", "Targorr der Schreckliche", "Targorr le Terrifiant", "Targorr, o Horror", nil, "Таргорр Ужасный", "흉악범 타고르", "可怕的塔格尔", "可怕的塔高爾" }, 0, 0.000, 0.000 },
         { { "Kam Deepfury", "Kam Furiahonda", "Kam Furiahonda", "Kam Tiefenzorn", "Kam Furie-du-fond", "Kam Fundafúria", nil, "Кам Гневливый", "캄 딥퓨리", "卡姆·深怒", "卡姆·深怒" }, 0, 0.000, 0.000 },
@@ -44,8 +45,8 @@ ns.DUNGEON_MAPS = {
         { { "Bazil Thredd", nil, nil, nil, nil, "Basílio Taborda", nil, "Базиль Тредд", "바질 스레드", "巴吉尔·特雷德", "巴基爾·斯瑞德" }, 0, 0.000, 0.000 },
     } },
     [36] = { floors = {
-        { { 449591, 449595, 449596, 449597, 449598, 449599, 449600, 449601, 449602, 449592, 449593, 449594 }, { "The Deadmines", "Las Minas de la Muerte", "Las Minas de la Muerte", "Die Todesminen", "Les Mortemines", "Minas Mortas", nil, "Мертвые копи", "죽음의 폐광", "死亡矿井", "死亡礦坑" } },
-        { { 449603, 449607, 449608, 449609, 449610, 449611, 449612, 449613, 449614, 449604, 449605, 449606 }, { "Ironclad Cove", "Cala del Acorazado", "Cala del Acorazado", "Eiserne Bucht", "Crique du cuirassé", "Covil Encouraçado", nil, "Потайная бухта", "철갑 동굴", "铁甲湾", "鐵甲灣" } },
+        { { 449591, 449595, 449596, 449597, 449598, 449599, 449600, 449601, 449602, 449592, 449593, 449594 }, { "The Deadmines", "Las Minas de la Muerte", "Las Minas de la Muerte", "Die Todesminen", "Les Mortemines", "Minas Mortas", nil, "Мертвые копи", "죽음의 폐광", "死亡矿井", "死亡礦坑" }, world = { -337.5, -796.6, 35.3, -237.4 } },
+        { { 449603, 449607, 449608, 449609, 449610, 449611, 449612, 449613, 449614, 449604, 449605, 449606 }, { "Ironclad Cove", "Cala del Acorazado", "Cala del Acorazado", "Eiserne Bucht", "Crique du cuirassé", "Covil Encouraçado", nil, "Потайная бухта", "철갑 동굴", "铁甲湾", "鐵甲灣" }, world = { -267.5, -1016.6, 65.3, -517.4 } },
     }, bosses = {
         { { "Rhahk'Zor", nil, nil, nil, "Rhahk’Zor", nil, nil, "Рак'Зор", "라크조르", "拉克佐", "拉克佐" }, 0, 0.000, 0.000 },
         { { "Sneed", nil, nil, nil, nil, nil, nil, "Снид", "스니드", "斯尼德", "斯尼德" }, 0, 0.000, 0.000 },
@@ -57,7 +58,7 @@ ns.DUNGEON_MAPS = {
         { { "Edwin VanCleef", nil, nil, "Edwin van Cleef", nil, nil, nil, "Эдвин ван Клиф", "에드윈 밴클리프", "艾德温·范克里夫", "艾德溫‧范克里夫" }, 0, 0.000, 0.000 },
     } },
     [43] = { floors = {
-        { { 448454, 448458, 448459, 448460, 448461, 448462, 448463, 448464, 448465, 448455, 448456, 448457 }, { "" } },
+        { { 448454, 448458, 448459, 448460, 448461, 448462, 448463, 448464, 448465, 448455, 448456, 448457 }, { "" }, world = { -410.1, -375.9, 214.2, 560.5 } },
     }, bosses = {
         { { "Lady Anacondra", nil, nil, nil, "Dame Anacondra", "Lady Sucurina", nil, "Леди Анакондра", "여군주 아나콘드라", "安娜科德拉", "安娜科德拉" }, 1, 0.306, 0.430 },
         { { "Lord Cobrahn", nil, nil, "Lord Kobrahn", "Seigneur Cobrahn", "Lorde Cobrahn", nil, "Лорд Кобран", "군주 코브란", "考布莱恩", "考布萊恩" }, 1, 0.167, 0.568 },
@@ -69,7 +70,7 @@ ns.DUNGEON_MAPS = {
         { { "Mutanus the Devourer", "Mutanus el Devorador", "Mutanus el Devorador", "Mutanus der Verschlinger", "Mutanus le Dévoreur", "Mutanus, o Devorador", nil, "Мутанус Пожиратель", "걸신들린 무타누스", "吞噬者穆坦努斯", "吞噬者穆坦努斯" }, 1, 0.346, 0.137 },
     } },
     [47] = { floors = {
-        { { 448106, 448110, 448111, 448112, 448113, 448114, 448115, 448116, 448117, 448107, 448108, 448109 }, { "" } },
+        { { 448106, 448110, 448111, 448112, 448113, 448114, 448115, 448116, 448117, 448107, 448108, 448109 }, { "" }, world = { 1858.7, 1322.5, 2349.6, 2058.9 } },
     }, bosses = {
         { { "Roogug", nil, nil, nil, nil, "Rugug", nil, "Ругуг", "루구그", "鲁古格", "魯古格" }, 0, 0.000, 0.000 },
         { { "Aggem Thorncurse", "Aggem Malaespina", "Aggem Malaespina", "Aggem Dornfluch", "Aggem Malépine", "Aggem Pragacardo", nil, "Аггем Терновое Проклятие", "저주의가시 아겜", "阿格姆", "阿葛金‧棘咒" }, 1, 0.802, 0.516 },
@@ -79,9 +80,9 @@ ns.DUNGEON_MAPS = {
         { { "Charlga Razorflank", "Charlga Filonavaja", "Charlga Filonavaja", "Charlga Klingenflanke", "Charlga Trancheflanc", "Charlga Talhaflanco", nil, "Чарлга Остробок", "서슬깃 차를가", "卡尔加·刺肋", "卡爾加‧刺肋" }, 1, 0.217, 0.314 },
     } },
     [48] = { floors = {
-        { { 447578, 447582, 447583, 447584, 447585, 447586, 447587, 447588, 447589, 447579, 447580, 447581 }, { "The Pool of Ask'Ar", "La Alberca de Ask'ar", "La Alberca de Ask'ar", "Der Teich von Ask'Ar", "Le Bassin d’Ask’ar", "O Poço de Ask'Ar", nil, "Пруд Аск'ара", "아스카르 연못", "阿斯卡之池", "阿斯卡之池" } },
-        { { 447590, 447594, 447595, 447596, 447597, 447598, 447599, 447600, 447601, 447591, 447592, 447593 }, { "Moonshrine Sanctum", "Sagrario Lunar", "Sagrario Lunar", "Mondschreinsanktum", "Sanctuaire d’Écrin-de-Lune", "Sacrário Lunar", nil, "Алтарь святилища Луны", "달의 제단 성소", "月神圣地密室", "月光神殿密室" } },
-        { { 447602, 447606, 447607, 447608, 447609, 447610, 447611, 447612, 447613, 447603, 447604, 447605 }, { "The Forgotten Pool", "Las Charcas del Olvido", "Las Charcas del Olvido", "Der Vergessene Teich", "Les bassins Oubliés", "Charcos Esquecidos", nil, "Забытый пруд", "잊혀진 웅덩이", "遗忘之池", "遺忘之池" } },
+        { { 447578, 447582, 447583, 447584, 447585, 447586, 447587, 447588, 447589, 447579, 447580, 447581 }, { "The Pool of Ask'Ar", "La Alberca de Ask'ar", "La Alberca de Ask'ar", "Der Teich von Ask'Ar", "Le Bassin d’Ask’ar", "O Poço de Ask'Ar", nil, "Пруд Аск'ара", "아스카르 연못", "阿斯卡之池", "阿斯卡之池" }, world = { -677.1, -381.3, -87.7, 502.9 } },
+        { { 447590, 447594, 447595, 447596, 447597, 447598, 447599, 447600, 447601, 447591, 447592, 447593 }, { "Moonshrine Sanctum", "Sagrario Lunar", "Sagrario Lunar", "Mondschreinsanktum", "Sanctuaire d’Écrin-de-Lune", "Sacrário Lunar", nil, "Алтарь святилища Луны", "달의 제단 성소", "月神圣地密室", "月光神殿密室" }, world = { -927.1, -581.3, -337.7, 302.9 } },
+        { { 447602, 447606, 447607, 447608, 447609, 447610, 447611, 447612, 447613, 447603, 447604, 447605 }, { "The Forgotten Pool", "Las Charcas del Olvido", "Las Charcas del Olvido", "Der Vergessene Teich", "Les bassins Oubliés", "Charcos Esquecidos", nil, "Забытый пруд", "잊혀진 웅덩이", "遗忘之池", "遺忘之池" }, world = { -877.1, -281.3, -687.7, 2.9 } },
     }, bosses = {
         { { "Ghamoo-ra", "Ghamoo-Ra", nil, nil, "Ghamoo-Ra", nil, nil, "Гхаму-ра", "가무라", "加摩拉", "加摩拉" }, 0, 0.000, 0.000 },
         { { "Lady Sarevess", nil, nil, nil, "Dame Sarevess", nil, nil, "Леди Саревесс", "여왕 사레베스", "萨利维丝", "薩利維絲女士" }, 1, 0.112, 0.390 },
@@ -94,8 +95,8 @@ ns.DUNGEON_MAPS = {
         { { "Gelihast", nil, nil, nil, nil, nil, nil, "Гелихаст", "겔리하스트", "格里哈斯特", "格里哈斯特" }, 1, 0.543, 0.564 },
     } },
     [70] = { floors = {
-        { { 448430, 448434, 448435, 448436, 448437, 448438, 448439, 448440, 448441, 448431, 448432, 448433 }, { "Hall of the Keepers", "Sala de los Guardianes", "Sala de los Guardianes", "Halle der Bewahrer", "Hall des Gardiens", "Salão dos Guardiões", nil, "Зал Хранителей", "수호자의 전당", "守护者大厅", "守衛者大廳" } },
-        { { 448442, 448446, 448447, 448448, 448449, 448450, 448451, 448452, 448453, 448443, 448444, 448445 }, { "Khaz'Goroth's Seat", "Trono de Khaz'goroth", "Trono de Khaz'goroth", "Khaz'goroths Sitz", "Siège de Khaz’goroth", "Trono de Khaz'Goroth", nil, "Трон Каз'горота", "카즈고로스의 왕좌", "卡兹格罗斯之座", "卡茲格羅斯的王座" } },
+        { { 448430, 448434, 448435, 448436, 448437, 448438, 448439, 448440, 448441, 448431, 448432, 448433 }, { "Hall of the Keepers", "Sala de los Guardianes", "Sala de los Guardianes", "Halle der Bewahrer", "Hall des Gardiens", "Salão dos Guardiões", nil, "Зал Хранителей", "수호자의 전당", "守护者大厅", "守衛者大廳" }, world = { -391.5, -248.5, 204.3, 645.1 } },
+        { { 448442, 448446, 448447, 448448, 448449, 448450, 448451, 448452, 448453, 448443, 448444, 448445 }, { "Khaz'Goroth's Seat", "Trono de Khaz'goroth", "Trono de Khaz'goroth", "Khaz'goroths Sitz", "Siège de Khaz’goroth", "Trono de Khaz'Goroth", nil, "Трон Каз'горота", "카즈고로스의 왕좌", "卡兹格罗斯之座", "卡茲格羅斯的王座" }, world = { -57.8, 52.5, 270.6, 545.1 } },
     }, bosses = {
         { { "Revelosh", nil, nil, nil, nil, nil, nil, "Ревелош", "레벨로쉬", "鲁维罗什", "魯維羅什" }, 1, 0.534, 0.725 },
         { { "The Lost Dwarves", "Los enanos desaparecidos", "Los enanos desaparecidos", "Die verschollenen Zwerge", "Les nains perdus", "Os Anões Perdidos", nil, "Потерянные дворфы", "길 잃은 드워프", "失踪的矮人", "失蹤的矮人" }, 1, 0.585, 0.920 },
@@ -107,10 +108,10 @@ ns.DUNGEON_MAPS = {
         { { "Archaedas", nil, nil, nil, nil, "Arkhaedas", nil, "Аркедас", "아카에다스", "阿扎达斯", "阿札達斯" }, 2, 0.553, 0.504 },
     } },
     [90] = { floors = {
-        { { 449580, 449584, 449585, 449586, 449587, 449588, 449589, 449590, 449627, 449581, 449582, 449583 }, { "The Hall of Gears", "La Sala de Máquinas", "Sala de Máquinas", "Die Halle der Zahnräder", "Hall des Engrenages", "Salão das Engrenagens", nil, "Машинный зал", "톱니바퀴의 전당", "齿轮大厅", "齒輪大廳" } },
-        { { 449628, 449632, 449633, 449634, 449635, 449636, 449637, 449638, 449639, 449629, 449630, 449631 }, { "The Dormitory", "Los Dormitorios", "Dormitorios", "Der Schlafsaal", "Dortoir", "Alojamentos", nil, "Спальни", "거주 지구", "宿舍", "宿舍" } },
-        { { 449640, 449644, 449645, 449646, 449647, 449648, 449649, 449650, 449651, 449641, 449642, 449643 }, { "Launch Bay", "Aeropuerto", "Aeropuerto", "Startrampe", "Baie de lancement", "Baia de Lançamento", nil, "Пусковая установка", "출격실", "发射台", "發射台" } },
-        { { 449652, 449656, 449657, 449658, 449659, 449660, 449661, 449662, 449663, 449653, 449654, 449655 }, { "Tinkers' Court", "Cámara Manitas", "Cámara Manitas", "Tüftlerhof", "Cour du Bricoleur", "Paço dos Faz-tudo", nil, "Двор Механиков", "땜장이 왕실", "工匠议会", "技工議會" } },
+        { { 449580, 449584, 449585, 449586, 449587, 449588, 449589, 449590, 449627, 449581, 449582, 449583 }, { "The Hall of Gears", "La Sala de Máquinas", "Sala de Máquinas", "Die Halle der Zahnräder", "Hall des Engrenages", "Salão das Engrenagens", nil, "Машинный зал", "톱니바퀴의 전당", "齿轮大厅", "齒輪大廳" }, world = { -694.0, -277.8, -180.9, 491.9 } },
+        { { 449628, 449632, 449633, 449634, 449635, 449636, 449637, 449638, 449639, 449629, 449630, 449631 }, { "The Dormitory", "Los Dormitorios", "Dormitorios", "Der Schlafsaal", "Dortoir", "Alojamentos", nil, "Спальни", "거주 지구", "宿舍", "宿舍" }, world = { -714.0, -77.8, -200.9, 691.9 } },
+        { { 449640, 449644, 449645, 449646, 449647, 449648, 449649, 449650, 449651, 449641, 449642, 449643 }, { "Launch Bay", "Aeropuerto", "Aeropuerto", "Startrampe", "Baie de lancement", "Baia de Lançamento", nil, "Пусковая установка", "출격실", "发射台", "發射台" }, world = { -967.3, -127.8, -387.6, 741.9 } },
+        { { 449652, 449656, 449657, 449658, 449659, 449660, 449661, 449662, 449663, 449653, 449654, 449655 }, { "Tinkers' Court", "Cámara Manitas", "Cámara Manitas", "Tüftlerhof", "Cour du Bricoleur", "Paço dos Faz-tudo", nil, "Двор Механиков", "땜장이 왕실", "工匠议会", "技工議會" }, world = { -937.3, 73.0, -357.6, 942.7 } },
     }, bosses = {
         { { "Grubbis", nil, nil, nil, nil, "Grúdio", nil, "Грязнюк", "그루비스", "格鲁比斯", "格魯比斯" }, 1, 0.779, 0.670 },
         { { "Viscous Fallout", "Radiactivo viscoso", "Radiactivo viscoso", "Verflüssigte Ablagerung", "Retombée visqueuse", "Precipitação Radioativa Viscosa", nil, "Липкая муть", "방사성 폐기물", "粘性辐射尘", "粘性輻射塵" }, 2, 0.760, 0.465 },
@@ -120,7 +121,7 @@ ns.DUNGEON_MAPS = {
         { { "Mechanical Menagerie", "Animalario mecánico", "Sala de fieras mecánicas", "Mechanische Menagerie", "Ménagerie mécanique", "Viveiro Mecânico", nil, "Механический зверинец", "기계 동물원", "机械博览馆", "機械展示廳" }, 0, 0.000, 0.000 },
     } },
     [109] = { floors = {
-        { { 452514, 452518, 452519, 452520, 452521, 452522, 452523, 452524, 452525, 452515, 452516, 452517 }, { "" } },
+        { { 452514, 452518, 452519, 452520, 452521, 452522, 452523, 452524, 452525, 452515, 452516, 452517 }, { "" }, world = { -718.5, -252.3, -255.2, 442.8 } },
     }, bosses = {
         { { "Avatar of Hakkar", "Avatar de Hakkar", "Avatar de Hakkar", "Avatar von Hakkar", "Avatar d’Hakkar", "Avatar de Hakkar", nil, "Аватара Хаккара", "학카르의 화신", "哈卡的化身", "哈卡的化身" }, 1, 0.243, 0.459 },
         { { "Atal'alarion", nil, nil, nil, "Atal’alarion", nil, nil, "Атал'аларион", "아탈알라리온", "阿塔拉利恩", "阿塔拉利恩" }, 0, 0.000, 0.000 },
@@ -137,7 +138,7 @@ ns.DUNGEON_MAPS = {
         { { "Morphaz and Hazzas", "Morphaz y Hazzas", "Morphaz y Hazzas", "Morphaz und Hazzas", "Morphaz et Hazzas", "Morphaz e Hazzas", nil, "Морфаз и Хаззас", "몰파즈와 하자스", "摩弗拉斯和哈扎斯", "摩弗拉斯與哈札斯" }, 0, 0.000, 0.000 },
     } },
     [129] = { floors = {
-        { { 448094, 448098, 448099, 448100, 448101, 448102, 448103, 448104, 448105, 448095, 448096, 448097 }, { "" } },
+        { { 448094, 448098, 448099, 448100, 448101, 448102, 448103, 448104, 448105, 448095, 448096, 448097 }, { "" }, world = { 2209.9, 570.9, 2682.6, 1279.9 } },
     }, bosses = {
         { { "Tuten'kash", nil, nil, nil, "Tuten’kash", "Tutan'kash", nil, "Тутен'каш", "투텐카쉬", "图特卡什", "圖特卡什" }, 1, 0.594, 0.340 },
         { { "Plaguemaw the Rotting", "Faucepeste el Podrido", "Faucepeste el Podrido", "Plaguemaw der Faulende", "Pestegueule le Pourrissant", "Pragorja, o Podre", nil, "Чумобрюх Гнилой", "썩어가는 역병아귀", "腐烂的普雷莫尔", "腐爛的普雷莫爾" }, 0, 0.000, 0.000 },
@@ -147,10 +148,10 @@ ns.DUNGEON_MAPS = {
         { { "Amnennar the Coldbringer", "Amnennar el Gélido", "Amnennar el Gélido", "Amnennar der Kältebringer", "Amnennar le Porte-Froid", "Amnennar, o Frigífero", nil, "Амненнар Хладовей", "혹한의 암네나르", "寒冰之王亚门纳尔", "『寒冰使者』亞門納爾" }, 1, 0.445, 0.605 },
     } },
     [189] = { floors = {
-        { { 449760, 449764, 449765, 449766, 449767, 449768, 449769, 449770, 449771, 449761, 449762, 449763 }, { "Graveyard", "Cementerio", "Cementerio", "Friedhof", "Cimetière", "Cemitério", nil, "Кладбище", "무덤", "墓地", "墓地" } },
-        { { 449772, 449776, 449777, 449778, 449779, 449780, 449781, 449782, 449783, 449773, 449774, 449775 }, { "Library", "Biblioteca", "Biblioteca", "Bibliothek", "Bibliothèque", "Biblioteca", nil, "Библиотека", "도서관", "图书馆", "圖書館" } },
-        { { 449784, 449788, 449789, 449790, 449791, 449792, 449793, 449794, 449795, 449785, 449786, 449787 }, { "Armory", "Arsenal", "Armería", "Arsenal", "Armurerie", "Armaria", nil, "Оружейная", "무기고", "军械库", "軍械庫" } },
-        { { 449796, 449800, 449801, 449802, 449803, 449804, 449805, 449806, 449807, 449797, 449798, 449799 }, { "Cathedral", "Catedral", "Catedral", "Kathedrale", "Cathédrale", "Catedral", nil, "Собор", "예배당", "大教堂", "教堂" } },
+        { { 449760, 449764, 449765, 449766, 449767, 449768, 449769, 449770, 449771, 449761, 449762, 449763 }, { "Graveyard", "Cementerio", "Cementerio", "Friedhof", "Cimetière", "Cemitério", nil, "Кладбище", "무덤", "墓地", "墓地" }, world = { 1616.9, 948.0, 2030.2, 1568.0 } },
+        { { 449772, 449776, 449777, 449778, 449779, 449780, 449781, 449782, 449783, 449773, 449774, 449775 }, { "Library", "Biblioteca", "Biblioteca", "Bibliothek", "Bibliothèque", "Biblioteca", nil, "Библиотека", "도서관", "图书馆", "圖書館" }, world = { 93.9, -482.5, 307.4, -162.3 } },
+        { { 449784, 449788, 449789, 449790, 449791, 449792, 449793, 449794, 449795, 449785, 449786, 449787 }, { "Armory", "Arsenal", "Armería", "Arsenal", "Armurerie", "Armaria", nil, "Оружейная", "무기고", "军械库", "軍械庫" }, world = { 1600.6, -562.4, 2009.1, 50.3 } },
+        { { 449796, 449800, 449801, 449802, 449803, 449804, 449805, 449806, 449807, 449797, 449798, 449799 }, { "Cathedral", "Catedral", "Catedral", "Kathedrale", "Cathédrale", "Catedral", nil, "Собор", "예배당", "大教堂", "教堂" }, world = { 812.4, 1040.7, 1281.3, 1744.0 } },
     }, bosses = {
         { { "Interrogator Vishas", "Interrogador Vishas", "Interrogador Vishas", "Befrager Vishas", "Interrogateur Vislar", "Interrogador Vishas", nil, "Дознаватель Вишас", "심문관 비샤스", "审讯员韦沙斯", "審訊員韋沙斯" }, 0, 0.000, 0.000 },
         { { "Bloodmage Thalnos", "Mago sangriento Thalnos", "Mago sangriento Thalnos", "Blutmagier Thalnos", "Mage de sang Thalnos", "Mago Sangrento Thalnos", nil, "Волшебник крови Талнос", "혈법사 탈노스", "血法师萨尔诺斯", "血法師薩爾諾斯" }, 0, 0.000, 0.000 },
@@ -161,12 +162,12 @@ ns.DUNGEON_MAPS = {
         { { "High Inquisitor Whitemane", "Alta inquisidora Melenablanca", "Alta inquisidora Melenablanca", "Hochinquisitorin Weißsträhne", "Grande inquisitrice Blanchetête", "Alta-inquisidora Cristalba", nil, "Верховный инквизитор Вайтмейн", "종교재판관 화이트메인", "大检察官怀特迈恩", "高等審判官懷特邁恩" }, 0, 0.000, 0.000 },
     } },
     [229] = { floors = {
-        { { 447662, 447666, 447667, 447668, 447669, 447670, 447671, 447672, 447673, 447663, 447664, 447665 }, { "Tazz'Alor", nil, nil, nil, "Tazz’Alor", nil, nil, "Тазз'Алор", "타즈알로", "塔萨洛尔", "塔薩洛爾" } },
-        { { 447674, 447678, 447679, 447680, 447681, 447682, 447683, 447684, 447685, 447675, 447676, 447677 }, { "Skitterweb Tunnels", "Túneles de Arácnidas", "Túneles de Arácnidas", "Listspinnertunnel", "Tunnels de Toile-grouillante", "Túneis Tremeteia", nil, "Паучий лабиринт", "그물걸이 통로", "蛛网隧道", "蛛網隧道" } },
-        { { 447686, 447690, 447691, 447692, 447693, 447694, 447695, 447696, 447697, 447687, 447688, 447689 }, { "Hordemar City", "Ciudad Hordemar", "Ciudad Hordemar", "Hordemar", "Cité d’Hordemar", "Hordamar", nil, "Ордамар", "호드마르 도시", "霍德玛尔城", "霍德瑪爾城" } },
-        { { 447698, 447702, 447703, 447704, 447705, 447706, 447707, 447708, 447709, 447699, 447700, 447701 }, { "Hall of Blackhand", "Sala de Puño Negro", "Sala de Puño Negro", "Schwarzfausthalle", "Salle de Main-Noire", "Salão do Mão Negra", nil, "Зал Чернорука", "블랙핸드의 전당", "黑手大厅", "黑手大廳" } },
-        { { 447710, 447714, 447715, 447716, 447717, 447718, 447719, 447720, 447721, 447711, 447712, 447713 }, { "Halycon's Lair", "Guarida de Halycon", "Guarida de Halycon", "Halycons Hort", "Antre d’Halycon", "Covil de Halycon", nil, "Логово Халикон", "할리콘의 둥지", "哈雷肯之巢", "哈雷肯之巢" } },
-        { { 447722, 447726, 447727, 447728, 447729, 447730, 447731, 447732, 447733, 447723, 447724, 447725 }, { "Chamber of Battle", "Sala de la Batalla", "Sala de la Batalla", "Kammer der Schlachten", "Chambre de guerre", "Câmara de Batalha", nil, "Чертог Битвы", "전투의 방", "战斗之厅", "戰鬥之廳" } },
+        { { 447662, 447666, 447667, 447668, 447669, 447670, 447671, 447672, 447673, 447663, 447664, 447665 }, { "Tazz'Alor", nil, nil, nil, "Tazz’Alor", nil, nil, "Тазз'Алор", "타즈알로", "塔萨洛尔", "塔薩洛爾" }, world = { -286.8, -876.3, 304.4, 10.6 } },
+        { { 447674, 447678, 447679, 447680, 447681, 447682, 447683, 447684, 447685, 447675, 447676, 447677 }, { "Skitterweb Tunnels", "Túneles de Arácnidas", "Túneles de Arácnidas", "Listspinnertunnel", "Tunnels de Toile-grouillante", "Túneis Tremeteia", nil, "Паучий лабиринт", "그물걸이 통로", "蛛网隧道", "蛛網隧道" }, world = { -286.8, -876.3, 304.4, 10.6 } },
+        { { 447686, 447690, 447691, 447692, 447693, 447694, 447695, 447696, 447697, 447687, 447688, 447689 }, { "Hordemar City", "Ciudad Hordemar", "Ciudad Hordemar", "Hordemar", "Cité d’Hordemar", "Hordamar", nil, "Ордамар", "호드마르 도시", "霍德玛尔城", "霍德瑪爾城" }, world = { -286.8, -876.3, 304.4, 10.6 } },
+        { { 447698, 447702, 447703, 447704, 447705, 447706, 447707, 447708, 447709, 447699, 447700, 447701 }, { "Hall of Blackhand", "Sala de Puño Negro", "Sala de Puño Negro", "Schwarzfausthalle", "Salle de Main-Noire", "Salão do Mão Negra", nil, "Зал Чернорука", "블랙핸드의 전당", "黑手大厅", "黑手大廳" }, world = { -286.8, -876.3, 304.4, 10.6 } },
+        { { 447710, 447714, 447715, 447716, 447717, 447718, 447719, 447720, 447721, 447711, 447712, 447713 }, { "Halycon's Lair", "Guarida de Halycon", "Guarida de Halycon", "Halycons Hort", "Antre d’Halycon", "Covil de Halycon", nil, "Логово Халикон", "할리콘의 둥지", "哈雷肯之巢", "哈雷肯之巢" }, world = { -286.8, -876.3, 304.4, 10.6 } },
+        { { 447722, 447726, 447727, 447728, 447729, 447730, 447731, 447732, 447733, 447723, 447724, 447725 }, { "Chamber of Battle", "Sala de la Batalla", "Sala de la Batalla", "Kammer der Schlachten", "Chambre de guerre", "Câmara de Batalha", nil, "Чертог Битвы", "전투의 방", "战斗之厅", "戰鬥之廳" }, world = { -286.8, -876.3, 304.4, 10.6 } },
     }, bosses = {
         { { "Highlord Omokk", "Alto Señor Omokk", "Alto señor Omokk", "Hochlord Omokk", "Généralissime Omokk", "Grão-lorde Omokk", nil, "Вождь Омокк", "대군주 오모크", "欧莫克大王", "歐莫克大王" }, 3, 0.387, 0.590 },
         { { "Shadow Hunter Vosh'gajin", "Cazador de las Sombras Vosh'gajin", "Cazadora de las Sombras Vosh'gajin", "Schattenjägerin Vosh'gajin", "Chasseresse des ombres Vosh’gajin", "Caçador Sombrio Vosh'gajin", nil, "Темная охотница Вос'гаджин", "어둠사냥꾼 보쉬가진", "暗影猎手沃什加斯", "暗影獵手沃許加斯" }, 2, 0.553, 0.693 },
@@ -184,8 +185,8 @@ ns.DUNGEON_MAPS = {
         { { "Lord Valthalak", nil, nil, nil, "Seigneur Valthalak", "Lorde Valthalak", nil, "Лорд Вальтхалак", "군주 발타라크", "瓦塔拉克公爵", "瓦薩拉克領主" }, 0, 0.000, 0.000 },
     } },
     [230] = { floors = {
-        { { 447638, 447642, 447643, 447644, 447645, 447646, 447647, 447648, 447649, 447639, 447640, 447641 }, { "Detention Block", "Bloque de Detención", "Bloque de Detención", "Gefängnisblock", "Quartier de détention", "Bloco de Detenção", nil, "Тюремный блок", "감금 구역", "禁闭室", "拘留所" } },
-        { { 447650, 447654, 447655, 447656, 447657, 447658, 447659, 447660, 447661, 447651, 447652, 447653 }, { "Shadowforge City", "Ciudad Forjatiniebla", "Ciudad Forjatiniebla", "Schattenschmiede", "Ville des Ombreforge", "Cidade de Umbraforja", nil, "Тенегорн", "어둠괴철로 도시", "暗炉城", "影爐城" } },
+        { { 447638, 447642, 447643, 447644, 447645, 447646, 447647, 447648, 447649, 447639, 447640, 447641 }, { "Detention Block", "Bloque de Detención", "Bloque de Detención", "Gefängnisblock", "Quartier de détention", "Bloco de Detenção", nil, "Тюремный блок", "감금 구역", "禁闭室", "拘留所" }, world = { 248.6, -884.7, 1186.7, 522.3 } },
+        { { 447650, 447654, 447655, 447656, 447657, 447658, 447659, 447660, 447661, 447651, 447652, 447653 }, { "Shadowforge City", "Ciudad Forjatiniebla", "Ciudad Forjatiniebla", "Schattenschmiede", "Ville des Ombreforge", "Cidade de Umbraforja", nil, "Тенегорн", "어둠괴철로 도시", "暗炉城", "影爐城" }, world = { 495.3, -934.7, 1500.0, 572.3 } },
     }, bosses = {
         { { "High Interrogator Gerstahn", "Alta interrogadora Gerstahn", "Alta interrogadora Gerstahn", "Verhörmeisterin Gerstahn", "Grande interrogatrice Gerstahn", "Suprema Interrogadora Gerstahn", nil, "Верховный дознаватель Герштан", "대심문관 게르스탄", "审讯官格斯塔恩", "審訊官格斯塔恩" }, 1, 0.474, 0.922 },
         { { "Lord Roccor", nil, nil, nil, "Seigneur Roccor", "Lorde Pétror", nil, "Лорд Роккор", "불의군주 록코르", "洛考尔", "洛考爾" }, 1, 0.556, 0.670 },
@@ -210,15 +211,15 @@ ns.DUNGEON_MAPS = {
         { { "Emperor Dagran Thaurissan", "Emperador Dagran Thaurissan", "Emperador Dagran Thaurissan", "Imperator Dagran Thaurissan", "Empereur Dagran Thaurissan", "Imperador Dagran Thaurissan", nil, "Император Дагран Тауриссан", "제왕 다그란 타우릿산", "达格兰·索瑞森大帝", "達格蘭‧索瑞森大帝" }, 2, 0.910, 0.119 },
     } },
     [249] = { floors = {
-        { { 448070, 448074, 448075, 448076, 448077, 448078, 448079, 448080, 448081, 448071, 448072, 448073 }, { "" } },
+        { { 448070, 448074, 448075, 448076, 448077, 448078, 448079, 448080, 448081, 448071, 448072, 448073 }, { "" }, world = { -223.8, -371.7, 98.2, 111.4 } },
     }, bosses = {
         { { "Onyxia", nil, nil, nil, nil, nil, nil, "Ониксия", "오닉시아", "奥妮克希亚", "奧妮克希亞" }, 0, 0.000, 0.000 },
     } },
     [289] = { floors = {
-        { { 448178, 448182, 448183, 448184, 448185, 448186, 448187, 448188, 448189, 448179, 448180, 448181 }, { "The Reliquary", "El Relicario", "El Relicario", "Das Reliquiarium", "Le Reliquaire", "Relicário", nil, "Хранилище реликвий", "성골 보관실", "遗骨之穴", "聖骨室" } },
-        { { 448190, 448194, 448195, 448196, 448197, 448198, 448199, 448200, 448201, 448191, 448192, 448193 }, { "Chamber of Summoning", "Cámara de la Invocación", "Cámara de la Invocación", "Kammer der Beschwörung", "Chambre d’invocation", "Câmara de Evocação", nil, "Чертог Призыва", "소환의 방", "召唤大厅", "召喚之廳" } },
-        { { 448202, 448206, 448207, 448208, 448209, 448210, 448211, 448212, 448213, 448203, 448204, 448205 }, { "The Upper Study", "El Estudio Superior", "El Estudio Superior", "Oberes Arbeitszimmer", "Étude supérieure", "Gabinete Superior", nil, "Верхний кабинет", "상층 연구실", "书房上层", "書房上層" } },
-        { { 448214, 448218, 448219, 448220, 448221, 448222, 448223, 448224, 448225, 448215, 448216, 448217 }, { "Headmaster's Study", "Sala Rectoral", "Sala Rectoral", "Arbeitszimmer des Direktors", "Bureau du proviseur", "Gabinete do Diretor", nil, "Кабинет ректора", "교장의 연구실", "院长的书房", "院長的書房" } },
+        { { 448178, 448182, 448183, 448184, 448185, 448186, 448187, 448188, 448189, 448179, 448180, 448181 }, { "The Reliquary", "El Relicario", "El Relicario", "Das Reliquiarium", "Le Reliquaire", "Relicário", nil, "Хранилище реликвий", "성골 보관실", "遗骨之穴", "聖骨室" }, world = { 104.3, -68.6, 317.7, 251.4 } },
+        { { 448190, 448194, 448195, 448196, 448197, 448198, 448199, 448200, 448201, 448191, 448192, 448193 }, { "Chamber of Summoning", "Cámara de la Invocación", "Cámara de la Invocación", "Kammer der Beschwörung", "Chambre d’invocation", "Câmara de Evocação", nil, "Чертог Призыва", "소환의 방", "召唤大厅", "召喚之廳" }, world = { 44.3, -128.6, 337.7, 311.4 } },
+        { { 448202, 448206, 448207, 448208, 448209, 448210, 448211, 448212, 448213, 448203, 448204, 448205 }, { "The Upper Study", "El Estudio Superior", "El Estudio Superior", "Oberes Arbeitszimmer", "Étude supérieure", "Gabinete Superior", nil, "Верхний кабинет", "상층 연구실", "书房上层", "書房上層" }, world = { 34.3, -113.6, 307.7, 296.4 } },
+        { { 448214, 448218, 448219, 448220, 448221, 448222, 448223, 448224, 448225, 448215, 448216, 448217 }, { "Headmaster's Study", "Sala Rectoral", "Sala Rectoral", "Arbeitszimmer des Direktors", "Bureau du proviseur", "Gabinete do Diretor", nil, "Кабинет ректора", "교장의 연구실", "院长的书房", "院長的書房" }, world = { -66.3, -174.1, 287.7, 356.9 } },
     }, bosses = {
         { { "Kirtonos", nil, nil, nil, nil, nil, nil, "Киртонос", "키르토노스", "基尔图诺斯", "基爾圖諾斯" }, 0, 0.000, 0.000 },
         { { "Jandice Barov", nil, nil, nil, nil, "Janice Barov", nil, "Джандис Барова", "잔다이스 바로브", "詹迪斯·巴罗夫", "詹迪斯·巴羅夫" }, 0, 0.000, 0.000 },
@@ -250,8 +251,8 @@ ns.DUNGEON_MAPS = {
         { { "Hakkar", nil, nil, nil, nil, nil, nil, "Хаккар", "학카르", "哈卡", "哈卡" }, 0, 0.000, 0.000 },
     } },
     [329] = { floors = {
-        { { 448322, 448326, 448327, 448328, 448329, 448330, 448331, 448332, 448333, 448323, 448324, 448325 }, { "Crusader's Square", "Plaza de los Cruzados", "Plaza de los Cruzados", "Kreuzzüglerplatz", "Place des Croisés", "Quadra do Cruzado", nil, "Площадь рыцарей", "십자군 광장", "十字军广场", "十字軍廣場" } },
-        { { 448334, 448338, 448339, 448340, 448341, 448342, 448343, 448344, 448345, 448335, 448336, 448337 }, { "The Gauntlet", "El Guantelete", "El Guantelete", "Der Spießrutenlauf", "Le Défi", "Forquilha", nil, "Улица Испытаний", "투쟁의 거리", "街巷", "街巷" } },
+        { { 448322, 448326, 448327, 448328, 448329, 448330, 448331, 448332, 448333, 448323, 448324, 448325 }, { "Crusader's Square", "Plaza de los Cruzados", "Plaza de los Cruzados", "Kreuzzüglerplatz", "Place des Croisés", "Quadra do Cruzado", nil, "Площадь рыцарей", "십자군 광장", "十字军广场", "十字軍廣場" }, world = { 3339.0, -3617.7, 3809.4, -2912.0 } },
+        { { 448334, 448338, 448339, 448340, 448341, 448342, 448343, 448344, 448345, 448335, 448336, 448337 }, { "The Gauntlet", "El Guantelete", "El Guantelete", "Der Spießrutenlauf", "Le Défi", "Forquilha", nil, "Улица Испытаний", "투쟁의 거리", "街巷", "街巷" }, world = { 3499.0, -3967.7, 4169.5, -2962.0 } },
     }, bosses = {
         { { "Hearthsinger Forresten", "Escupezones Foreste", "Cantachimeneas Forresten", "Herdsinger Forresten", "Chanteloge Forrestin", "Cantalar Forresten", nil, "Певчий Форрестен", "하스싱어 포레스턴", "弗雷斯特恩", "弗雷斯特恩" }, 1, 0.605, 0.314 },
         { { "Timmy the Cruel", "Timmy el Cruel", "Timmy el Cruel", "Timmy der Grausame", "Timmy le Cruel", "Tico, o Cruel", nil, "Тимми Беспощадный", "잔혹한 티미", "残忍的提米", "悲慘的提米" }, 1, 0.500, 0.178 },
@@ -274,8 +275,8 @@ ns.DUNGEON_MAPS = {
         { { "Stonespine", "Pidrespina", "Pidrespina", "Steinbuckel", "Échine-de-pierre", "Petrespáduas", nil, "Каменный Гребень", "뾰족바위", "石脊", "石脊" }, 0, 0.000, 0.000 },
     } },
     [349] = { floors = {
-        { { 449676, 449680, 449681, 449682, 449683, 449684, 449685, 449686, 449687, 449677, 449678, 449679 }, { "Caverns of Maraudon", "Cavernas de Maraudon", "Cavernas de Maraudon", "Höhlen von Maraudon", "Cavernes de Maraudon", "Cavernas de Maraudon", nil, "Пещеры Мародона", "마라우돈 동굴", "玛拉顿的洞穴", "瑪拉頓的洞穴" } },
-        { { 449688, 449692, 449693, 449694, 449695, 449696, 449697, 449698, 449699, 449689, 449690, 449691 }, { "Zaetar's Grave", "Tumba de Zaetar", "Tumba de Zaetar", "Zaetars Grab", "Tombe de Zaetar", "Túmulo de Zaetar", nil, "Могила Зейтара", "재타르의 무덤", "扎尔塔之墓", "札爾塔之墓" } },
+        { { 449676, 449680, 449681, 449682, 449683, 449684, 449685, 449686, 449687, 449677, 449678, 449679 }, { "Caverns of Maraudon", "Cavernas de Maraudon", "Cavernas de Maraudon", "Höhlen von Maraudon", "Cavernes de Maraudon", "Cavernas de Maraudon", nil, "Пещеры Мародона", "마라우돈 동굴", "玛拉顿的洞穴", "瑪拉頓的洞穴" }, world = { 550.0, -827.5, 1200.0, 147.5 } },
+        { { 449688, 449692, 449693, 449694, 449695, 449696, 449697, 449698, 449699, 449689, 449690, 449691 }, { "Zaetar's Grave", "Tumba de Zaetar", "Tumba de Zaetar", "Zaetars Grab", "Tombe de Zaetar", "Túmulo de Zaetar", nil, "Могила Зейтара", "재타르의 무덤", "扎尔塔之墓", "札爾塔之墓" }, world = { -208.3, -1158.8, 883.3, 478.8 } },
     }, bosses = {
         { { "Noxxion", nil, nil, nil, "Noxcion", "Tóxxico", nil, "Ноксион", "녹시온", "诺克赛恩", "諾克賽恩" }, 1, 0.362, 0.098 },
         { { "Razorlash", "Latisable", "Latisable", "Schlingwurzler", "Tranchefouet", "Azorrague", nil, "Бритвохлест", "칼날채찍", "锐刺鞭笞者", "銳刺鞭笞者" }, 1, 0.167, 0.344 },
@@ -287,7 +288,7 @@ ns.DUNGEON_MAPS = {
         { { "Princess Theradras", "Princesa Theradras", "Princesa Theradras", "Prinzessin Theradras", "Princesse Theradras", "Princesa Theradras", nil, "Принцесса Терадрас", "공주 테라드라스", "瑟莱德丝公主", "瑟萊德絲公主" }, 2, 0.258, 0.789 },
     } },
     [389] = { floors = {
-        { { 449736, 449740, 449741, 449742, 449743, 449744, 449745, 449746, 449747, 449737, 449738, 449739 }, { "" } },
+        { { 449736, 449740, 449741, 449742, 449743, 449744, 449745, 449746, 449747, 449737, 449738, 449739 }, { "" }, world = { -453.0, -286.0, 39.6, 452.9 } },
     }, bosses = {
         { { "Oggleflint", "Ogglesílex", "Ogglesílex", "Flintauge", "Lorgnesilex", "Pederneiro", nil, "Огглфлинт", "오글플린트", "奥格弗林特", "奧格弗林特" }, 0, 0.000, 0.000 },
         { { "Taragaman the Hungerer", "Taragaman el Hambriento", "Taragaman el Hambriento", "Taragaman der Hungerleider", "Taragaman l’Affameur", "Taragaman, o Famélico", nil, "Тарагаман Ненасытный", "욕망의 타라가만", "饥饿者塔拉加曼", "『飢餓者』塔拉加曼" }, 0, 0.000, 0.000 },
@@ -295,7 +296,7 @@ ns.DUNGEON_MAPS = {
         { { "Bazzalan", nil, nil, nil, nil, nil, nil, "Баззалан", "바잘란", "巴扎兰", "巴札蘭" }, 0, 0.000, 0.000 },
     } },
     [409] = { floors = {
-        { { 448058, 448062, 448063, 448064, 448065, 448066, 448067, 448068, 448069, 448059, 448060, 448061 }, { "" } },
+        { { 448058, 448062, 448063, 448064, 448065, 448066, 448067, 448068, 448069, 448059, 448060, 448061 }, { "" }, world = { 459.9, -1395.6, 1303.1, -130.8 } },
     }, bosses = {
         { { "Lucifron", nil, nil, nil, nil, "Lúcifron", nil, "Люцифрон", "루시프론", "鲁西弗隆", "魯西弗隆" }, 0, 0.000, 0.000 },
         { { "Magmadar", nil, nil, nil, nil, nil, nil, "Магмадар", "마그마다르", "玛格曼达", "瑪格曼達" }, 0, 0.000, 0.000 },
@@ -310,12 +311,12 @@ ns.DUNGEON_MAPS = {
         { { "The Molten Core", "Núcleo de Magma", "El Núcleo de Magma", "Der Geschmolzene Kern", "Le Cœur du Magma", "O Núcleo Derretido", nil, "Огненные Недра", "화산 심장부", "熔火之心", "熔火之心" }, 0, 0.000, 0.000 },
     } },
     [429] = { floors = {
-        { { 449508, 449512, 449513, 449514, 449515, 449516, 449517, 449518, 449519, 449509, 449510, 449511 }, { "Gordok Commons", "Ágora de Gordok", "Ágora de Gordok", "Gordokhallen", "Communs gordok", "Pátio Gordok", nil, "Палаты Гордока", "고르독 광장", "戈多克议会", "戈多克平民區" } },
-        { { 449520, 449524, 449525, 449526, 449527, 449528, 449529, 449530, 449531, 449521, 449522, 449523 }, { "Capital Gardens", "Jardines de la Capital", "Jardines de la Capital", "Hauptstadtgärten", "Grands jardins", "Jardins Capitais", nil, "Центральный сад", "수도 정원", "中心花园", "中心花園" } },
-        { { 449532, 449536, 449537, 449538, 449539, 449540, 449541, 449542, 449543, 449533, 449534, 449535 }, { "Court of the Highborne", "Corte de los Altonato", "Corte de los Altonato", "Hof der Hochgeborenen", "Cour des Bien-nés", "A Corte dos Altaneiros", nil, "Двор высокорожденных", "명가의 궁정", "上层精灵庭院", "精靈貴族庭院" } },
-        { { 449544, 449548, 449549, 449550, 449551, 449552, 449553, 449554, 449555, 449545, 449546, 449547 }, { "Prison of Immol'Thar", "Prisión de Immol'thar", "Prisión de Immol'thar", "Gefängnis von Immol'thar", "Prison d’Immol’thar", "Prisão de Immol'thar", nil, "Тюрьма Бессмер'тера", "이몰타르의 감옥", "伊莫塔尔的牢笼", "伊莫塔爾的牢籠" } },
-        { { 449556, 449560, 449561, 449562, 449563, 449564, 449565, 449566, 449567, 449557, 449558, 449559 }, { "Warpwood Quarter", "Barrio Alabeo", "Barrio Alabeo", "Wucherborkenviertel", "Quartier de Crochebois", "Distrito Lenhatorta", nil, "Квартал Криводревов", "굽이나무 지구", "扭木广场", "扭木廣場" } },
-        { { 449568, 449572, 449573, 449574, 449575, 449576, 449577, 449578, 449579, 449569, 449570, 449571 }, { "The Shrine of Eldretharr", "Santuario de Eldretharr", "Santuario de Eldretharr", "Schrein von Eldretharr", "Le sanctuaire d’Eldretharr", "Altar de Eldretharr", nil, "Святилище Элдретарра", "엘드레사르 제단", "艾德雷斯神殿", "艾德雷斯神殿" } },
+        { { 449508, 449512, 449513, 449514, 449515, 449516, 449517, 449518, 449519, 449509, 449510, 449511 }, { "Gordok Commons", "Ágora de Gordok", "Ágora de Gordok", "Gordokhallen", "Communs gordok", "Pátio Gordok", nil, "Палаты Гордока", "고르독 광장", "戈多克议会", "戈多克平民區" }, world = { 200.0, -387.5, 1050.0, 887.5 } },
+        { { 449520, 449524, 449525, 449526, 449527, 449528, 449529, 449530, 449531, 449521, 449522, 449523 }, { "Capital Gardens", "Jardines de la Capital", "Jardines de la Capital", "Hauptstadtgärten", "Grands jardins", "Jardins Capitais", nil, "Центральный сад", "수도 정원", "中心花园", "中心花園" }, world = { -150.0, 125.0, 200.0, 650.0 } },
+        { { 449532, 449536, 449537, 449538, 449539, 449540, 449541, 449542, 449543, 449533, 449534, 449535 }, { "Court of the Highborne", "Corte de los Altonato", "Corte de los Altonato", "Hof der Hochgeborenen", "Cour des Bien-nés", "A Corte dos Altaneiros", nil, "Двор высокорожденных", "명가의 궁정", "上层精灵庭院", "精靈貴族庭院" }, world = { -150.0, 231.2, 175.0, 718.8 } },
+        { { 449544, 449548, 449549, 449550, 449551, 449552, 449553, 449554, 449555, 449545, 449546, 449547 }, { "Prison of Immol'Thar", "Prisión de Immol'thar", "Prisión de Immol'thar", "Gefängnis von Immol'thar", "Prison d’Immol’thar", "Prisão de Immol'thar", nil, "Тюрьма Бессмер'тера", "이몰타르의 감옥", "伊莫塔尔的牢笼", "伊莫塔爾的牢籠" }, world = { -250.0, 325.0, 250.0, 1075.0 } },
+        { { 449556, 449560, 449561, 449562, 449563, 449564, 449565, 449566, 449567, 449557, 449558, 449559 }, { "Warpwood Quarter", "Barrio Alabeo", "Barrio Alabeo", "Wucherborkenviertel", "Quartier de Crochebois", "Distrito Lenhatorta", nil, "Квартал Криводревов", "굽이나무 지구", "扭木广场", "扭木廣場" }, world = { -281.7, -900.0, 251.7, -100.0 } },
+        { { 449568, 449572, 449573, 449574, 449575, 449576, 449577, 449578, 449579, 449569, 449570, 449571 }, { "The Shrine of Eldretharr", "Santuario de Eldretharr", "Santuario de Eldretharr", "Schrein von Eldretharr", "Le sanctuaire d’Eldretharr", "Altar de Eldretharr", nil, "Святилище Элдретарра", "엘드레사르 제단", "艾德雷斯神殿", "艾德雷斯神殿" }, world = { -200.0, -862.5, 450.0, 112.5 } },
     }, bosses = {
         { { "Zevrim Thornhoof", "Zevrim Pezuñahendida", "Zevrim Pezuñahendida", "Zevrim Dornhuf", "Zevrim Sabot-de-Ronce", "Zevrim Cascardo", nil, "Зеврим Терновое Копыто", "제브림 쏜후프", "瑟雷姆·刺蹄", "瑟雷姆·刺蹄" }, 6, 0.575, 0.744 },
         { { "Hydrospawn", "Hidromilecio", "Hidromilecio", "Hydrobrut", "Hydrogénos", "Rebentágua", nil, "Гидротварь", "히드로스폰", "海多斯博恩", "海多斯博恩" }, 6, 0.537, 0.715 },
@@ -338,10 +339,10 @@ ns.DUNGEON_MAPS = {
         { { "Tsu'zee", nil, nil, nil, "Tsu’zee", nil, nil, "Цу'зи", "츄지", "苏斯", "蘇斯" }, 0, 0.000, 0.000 },
     } },
     [469] = { floors = {
-        { { 447770, 447774, 447775, 447776, 447777, 447778, 447779, 447780, 447781, 447771, 447772, 447773 }, { "Dragonmaw Garrison", "Cuartel Faucedraco", "Cuartel Faucedraco", "Garnison des Drachenmals", "Garnison des Gueules-de-dragon", "Guarnição Presa do Dragão", nil, "Гарнизон Драконьей Пасти", "용아귀 주둔지", "龙喉兵营", "龍喉兵營" } },
-        { { 447782, 447786, 447787, 447788, 447789, 447790, 447791, 447792, 447793, 447783, 447784, 447785 }, { "Halls of Strife", "Salas de los Conflictos", "Salas de los Conflictos", "Hallen des Zwists", "Halls des conflits", "Salões da Contenda", nil, "Залы Раздора", "투쟁의 전당", "征战大厅", "征戰大廳" } },
-        { { 447794, 447798, 447799, 447800, 447801, 447802, 447803, 447804, 447805, 447795, 447796, 447797 }, { "Crimson Laboratories", "Laboratorios Carmesí", "Laboratorios Carmesí", "Blutrote Labore", "Laboratoires Cramoisis", "Laboratórios Rubros", nil, "Багровые лаборатории", "진홍빛 연구소", "血色实验室", "赤紅實驗室" } },
-        { { 447806, 447810, 447811, 447812, 447813, 447814, 447815, 447816, 447817, 447807, 447808, 447809 }, { "Nefarian's Lair", "Guarida de Nefarian", "Guarida de Nefarian", "Nefarians Unterschlupf", "Antre de Nefarian", "Covil de Nefarian", nil, "Логово Нефариана", "네파리안의 둥지", "奈法利安的巢穴", "奈法利安的巢穴" } },
+        { { 447770, 447774, 447775, 447776, 447777, 447778, 447779, 447780, 447781, 447771, 447772, 447773 }, { "Dragonmaw Garrison", "Cuartel Faucedraco", "Cuartel Faucedraco", "Garnison des Drachenmals", "Garnison des Gueules-de-dragon", "Guarnição Presa do Dragão", nil, "Гарнизон Драконьей Пасти", "용아귀 주둔지", "龙喉兵营", "龍喉兵營" }, world = { -7727.1, -1344.1, -7394.1, -844.6 } },
+        { { 447782, 447786, 447787, 447788, 447789, 447790, 447791, 447792, 447793, 447783, 447784, 447785 }, { "Halls of Strife", "Salas de los Conflictos", "Salas de los Conflictos", "Hallen des Zwists", "Halls des conflits", "Salões da Contenda", nil, "Залы Раздора", "투쟁의 전당", "征战大厅", "征戰大廳" }, world = { -7777.1, -1379.1, -7344.1, -729.6 } },
+        { { 447794, 447798, 447799, 447800, 447801, 447802, 447803, 447804, 447805, 447795, 447796, 447797 }, { "Crimson Laboratories", "Laboratorios Carmesí", "Laboratorios Carmesí", "Blutrote Labore", "Laboratoires Cramoisis", "Laboratórios Rubros", nil, "Багровые лаборатории", "진홍빛 연구소", "血色实验室", "赤紅實驗室" }, world = { -7757.1, -1369.1, -7324.1, -719.6 } },
+        { { 447806, 447810, 447811, 447812, 447813, 447814, 447815, 447816, 447817, 447807, 447808, 447809 }, { "Nefarian's Lair", "Guarida de Nefarian", "Guarida de Nefarian", "Nefarians Unterschlupf", "Antre de Nefarian", "Covil de Nefarian", nil, "Логово Нефариана", "네파리안의 둥지", "奈法利安的巢穴", "奈法利安的巢穴" }, world = { -7637.1, -1419.1, -7204.1, -769.6 } },
     }, bosses = {
         { { "Razorgore the Untamed", "Sangrevaja el Indomable", "Sangrevaja el Indomable", "Razorgore der Ungezähmte", "Tranchetripe l'Indompté", "Violâminus, o Indomado", nil, "Бритвосмерт Неукротимый", "폭군 서슬송곳니", "狂野的拉佐格尔", "狂野的拉佐格爾" }, 0, 0.000, 0.000 },
         { { "Vaelastrasz the Corrupt", "Vaelastrasz el Corrupto", "Vaelastrasz el Corrupto", "Vaelastrasz der Verdorbene", "Vaelastrasz le Corrompu", "Vaelastrasz, o Corrupto", nil, "Валестраз Порочный", "타락한 밸라스트라즈", "堕落的瓦拉斯塔兹", "墮落的瓦拉斯塔茲" }, 0, 0.000, 0.000 },
@@ -361,9 +362,9 @@ ns.DUNGEON_MAPS = {
     }, bosses = {
     } },
     [531] = { floors = {
-        { { 450110, 450114, 450115, 450116, 450117, 450118, 450119, 450120, 450121, 450111, 450112, 450113 }, { "The Hive Undergrounds", "El Subterráneo de la Colmena", "El Subterráneo de la Colmena", "Untergrund des Schwarmbaus", "Les souterrains de la ruche", "A Colmeia Subterrânea", nil, "Подземелье улья", "지하 부화장", "地下虫巢", "蟲巢地穴" } },
-        { { 450122, 450126, 450127, 450128, 450129, 450130, 450131, 450132, 450133, 450123, 450124, 450125 }, { "The Temple Gates", "Las Puertas del Templo", "Las Puertas del Templo", "Die Tempeltore", "Portes du Temple", "Portões do Templo", nil, "Ворота храма", "사원 관문", "神殿大门", "神廟大門" } },
-        { { 450134, 450138, 450139, 450140, 450141, 450142, 450143, 450144, 450145, 450135, 450136, 450137 }, { "Vault of C'Thun", "Cámara de C'Thun", "Cámara de C'Thun", "Höhle von C'Thun", "Caveau de C’Thun", "Abóbada de C'Thun", nil, "Обитель К'Туна", "크툰의 금고", "克苏恩地穴", "克蘇恩穹殿" } },
+        { { 450110, 450114, 450115, 450116, 450117, 450118, 450119, 450120, 450121, 450111, 450112, 450113 }, { "The Hive Undergrounds", "El Subterráneo de la Colmena", "El Subterráneo de la Colmena", "Untergrund des Schwarmbaus", "Les souterrains de la ruche", "A Colmeia Subterrânea", nil, "Подземелье улья", "지하 부화장", "地下虫巢", "蟲巢地穴" }, world = { -9511.0, 138.1, -7659.3, 2915.6 } },
+        { { 450122, 450126, 450127, 450128, 450129, 450130, 450131, 450132, 450133, 450123, 450124, 450125 }, { "The Temple Gates", "Las Puertas del Templo", "Las Puertas del Templo", "Die Tempeltore", "Portes du Temple", "Portões do Templo", nil, "Ворота храма", "사원 관문", "神殿大门", "神廟大門" }, world = { -8703.5, 1538.1, -8051.8, 2515.6 } },
+        { { 450134, 450138, 450139, 450140, 450141, 450142, 450143, 450144, 450145, 450135, 450136, 450137 }, { "Vault of C'Thun", "Cámara de C'Thun", "Cámara de C'Thun", "Höhle von C'Thun", "Caveau de C’Thun", "Abóbada de C'Thun", nil, "Обитель К'Туна", "크툰의 금고", "克苏恩地穴", "克蘇恩穹殿" }, world = { -8720.2, 1738.1, -8335.1, 2315.6 } },
     }, bosses = {
         { { "The Prophet Skeram", "El profeta Skeram", "El profeta Skeram", "Der Prophet Skeram", "Le Prophète Skeram", "Profeta Skeram", nil, "Пророк Скерам", "예언자 스케람", "预言者斯克拉姆", "預言者斯克拉姆" }, 0, 0.000, 0.000 },
         { { "Silithid Royalty", "Realeza silítida", "Realeza silítida", "Adel der Silithiden", "Famille royale silithide", "Realeza Silítidea", nil, "Силитидская знать", "실리시드 왕실", "安其拉三宝", "異種蠍皇族" }, 0, 0.000, 0.000 },
@@ -376,12 +377,12 @@ ns.DUNGEON_MAPS = {
         { { "C'thun", "C'Thun", "C'Thun", "C'Thun", "C'Thun", "C'Thun", nil, "К'Тун", "크툰", "克苏恩", "克蘇恩" }, 0, 0.000, 0.000 },
     } },
     [533] = { floors = {
-        { { 252466, 252470, 252471, 252472, 252473, 252474, 252475, 252476, 252477, 252467, 252468, 252469 }, { "The Construct Quarter", "El Arrabal de los Ensamblajes", "El Arrabal de los Ensamblajes", "Das Konstruktviertel", "Le quartier des Assemblages", "O Distrito dos Constructos", nil, "Квартал Мерзости", "피조물 지구", "构造区", "傀儡區" } },
-        { { 252478, 252482, 252483, 252484, 252485, 252486, 252487, 252488, 252489, 252479, 252480, 252481 }, { "The Arachnid Quarter", "El Arrabal Arácnido", "El Arrabal Arácnido", "Das Arachnidenviertel", "Le quartier des Arachnides", "O Distrito dos Aracnídeos", nil, "Паучий квартал", "거미 지구", "蜘蛛区", "蜘蛛區" } },
-        { { 252490, 252494, 252495, 252496, 252497, 252498, 252499, 252500, 252501, 252491, 252492, 252493 }, { "The Military Quarter", "El Arrabal Militar", "El Arrabal Militar", "Das Militärviertel", "Le quartier Militaire", "O Distrito Militar", nil, "Военный квартал", "군사 지구", "军事区", "軍事區" } },
-        { { 252502, 252506, 252507, 252508, 252509, 252510, 252511, 252512, 252513, 252503, 252504, 252505 }, { "The Plague Quarter", "El Arrabal de la Peste", "El Arrabal de la Peste", "Das Seuchenviertel", "Le quartier de la Peste", "O Distrito da Peste", nil, "Чумной квартал", "역병 지구", "瘟疫区", "瘟疫區" } },
-        { { 252514, 252518, 252519, 252520, 252521, 252522, 252523, 252524, 252525, 252515, 252516, 252517 }, { "The Lower Necropolis", "La Necrópolis Inferior", "La Necrópolis Inferior", "Die Untere Nekropole", "Partie inférieure de la Nécropole", "Necrópole Inferior", nil, "Нижний некрополь", "죽음의 사원 하층부", "浮空城下层", "亡域下層" } },
-        { { 255178, 255182, 255183, 255184, 255185, 255186, 255187, 255188, 255189, 255179, 255180, 255181 }, { "The Upper Necropolis", "La Necrópolis Superior", "La Necrópolis Superior", "Die Obere Nekropole", "Partie supérieure de la Nécropole", "Necrópole Superior", nil, "Верхний некрополь", "죽음의 사원 상층부", "浮空城上层", "亡域上層" } },
+        { { 252466, 252470, 252471, 252472, 252473, 252474, 252475, 252476, 252477, 252467, 252468, 252469 }, { "The Construct Quarter", "El Arrabal de los Ensamblajes", "El Arrabal de los Ensamblajes", "Das Konstruktviertel", "Le quartier des Assemblages", "O Distrito dos Constructos", nil, "Квартал Мерзости", "피조물 지구", "构造区", "傀儡區" }, world = { 2886.6, -3734.1, 3615.8, -2640.3 } },
+        { { 252478, 252482, 252483, 252484, 252485, 252486, 252487, 252488, 252489, 252479, 252480, 252481 }, { "The Arachnid Quarter", "El Arrabal Arácnido", "El Arrabal Arácnido", "Das Arachnidenviertel", "Le quartier des Arachnides", "O Distrito dos Aracnídeos", nil, "Паучий квартал", "거미 지구", "蜘蛛区", "蜘蛛區" }, world = { 2886.6, -4234.1, 3615.8, -3140.3 } },
+        { { 252490, 252494, 252495, 252496, 252497, 252498, 252499, 252500, 252501, 252491, 252492, 252493 }, { "The Military Quarter", "El Arrabal Militar", "El Arrabal Militar", "Das Militärviertel", "Le quartier Militaire", "O Distrito Militar", nil, "Военный квартал", "군사 지구", "军事区", "軍事區" }, world = { 2336.0, -3787.0, 3136.0, -2587.0 } },
+        { { 252502, 252506, 252507, 252508, 252509, 252510, 252511, 252512, 252513, 252503, 252504, 252505 }, { "The Plague Quarter", "El Arrabal de la Peste", "El Arrabal de la Peste", "Das Seuchenviertel", "Le quartier de la Peste", "O Distrito da Peste", nil, "Чумной квартал", "역병 지구", "瘟疫区", "瘟疫區" }, world = { 2336.6, -4287.4, 3136.8, -3087.0 } },
+        { { 252514, 252518, 252519, 252520, 252521, 252522, 252523, 252524, 252525, 252515, 252516, 252517 }, { "The Lower Necropolis", "La Necrópolis Inferior", "La Necrópolis Inferior", "Die Untere Nekropole", "Partie inférieure de la Nécropole", "Necrópole Inferior", nil, "Нижний некрополь", "죽음의 사원 하층부", "浮空城下层", "亡域下層" }, world = { 2311.3, -4400.1, 3691.2, -2330.3 } },
+        { { 255178, 255182, 255183, 255184, 255185, 255186, 255187, 255188, 255189, 255179, 255180, 255181 }, { "The Upper Necropolis", "La Necrópolis Superior", "La Necrópolis Superior", "Die Obere Nekropole", "Partie supérieure de la Nécropole", "Necrópole Superior", nil, "Верхний некрополь", "죽음의 사원 상층부", "浮空城上层", "亡域上層" }, world = { 3379.2, -5522.3, 3816.5, -4866.4 } },
     }, bosses = {
         { { "Anub'Rekhan", nil, nil, nil, nil, nil, nil, "Ануб'Рекан", "아눕레칸", "阿努布雷坎", "阿努比瑞克漢" }, 0, 0.000, 0.000 },
         { { "Grand Widow Faerlina", "Gran Viuda Faerlina", "Gran Viuda Faerlina", "Großwitwe Faerlina", "Grande veuve Faerlina", "Grã-viúva Faerlina", nil, "Великая вдова Фарлина", "귀부인 팰리나", "黑女巫法琳娜", "大寡婦費琳娜" }, 0, 0.000, 0.000 },

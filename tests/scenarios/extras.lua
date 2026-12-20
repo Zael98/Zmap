@@ -240,6 +240,42 @@ local dview
 for _, w in ipairs(ALL_WIDGETS) do if w.parent == ZmapFrame.viewport and w.scripts.OnMouseUp and w ~= ZmapFrame.layersPanel and w:IsShown() and w._level and w.kind == "Frame" and w.scripts.OnMouseWheel and w ~= ZmapFrame.viewport then dview = w end end
 dview.scripts.OnMouseUp(dview, "RightButton")
 OUT("back to the world: " .. tostring(not ZNS.Dungeon.IsShown()))
+-- inside a dungeon, where DungeonNav (a stand-in with its locator's public functions) says you are: your arrow on
+-- the floor that holds you; a floor you pick stays a while; DungeonNav's locator stops when the map closes
+local floors = ZNS.DUNGEON_MAPS[33].floors
+local w1 = floors[1].world
+local navAt, navRunning, navStarts, navStops = { (w1[1] + w1[3]) / 2, (w1[2] + w1[4]) / 2 }, false, 0, 0
+DungeonNavLocator = {
+    IsRunning = function() return navRunning end,
+    Start = function(inst) navRunning, navStarts = inst == 33, navStarts + 1 return navRunning end,
+    Stop = function() navRunning, navStops = false, navStops + 1 end,
+    Get = function() if navRunning then return navAt[1], navAt[2], 0, 1.0, 0.1, 0, 1 end end,
+}
+STATE.instanceID, STATE.instanceName = 33, "Castillo de Colmillo Oscuro"
+ZNS.Map.Close()
+OPEN()
+FRAMES(3, 0.1)
+local yu, yv, yf = ZNS.Dungeon.You()
+local arrowRotation
+for _, w in ipairs(ALL_WIDGETS) do if w.atlas == "minimaparrow" and w.parent and w.parent.parent and w.parent:IsShown() and w.rotation == 1.0 then arrowRotation = w.rotation end end
+OUT(("dungeonnav: started %d, arrow at %.2f, %.2f on floor %s, turned %s"):format(navStarts, yu or -1, yv or -1, tostring(yf), tostring(arrowRotation)))
+-- a point that only another floor holds: the map goes to that floor
+local other, ou, ov
+for i = 2, #floors do
+    local w = floors[i].world
+    for _, p in ipairs({ { w[1] + 1, w[2] + 1 }, { w[3] - 1, w[4] - 1 }, { w[1] + 1, w[4] - 1 }, { w[3] - 1, w[2] + 1 } }) do
+        local u1, v1 = ZNS.Dungeon.WorldToFloor(floors[1], p[1], p[2])
+        if not other and not (u1 >= 0 and u1 <= 1 and v1 >= 0 and v1 <= 1) then other, navAt = i, p end
+    end
+end
+FRAMES(3, 0.1)
+local _, _, nowFloor = ZNS.Dungeon.You()
+OUT(("dungeonnav elsewhere: floor %s, expected %s"):format(tostring(nowFloor), tostring(other)))
+ZNS.Map.Close()
+FRAMES(1)
+OUT(("dungeonnav after closing: running %s, stops %d"):format(tostring(navRunning), navStops))
+DungeonNavLocator = nil
+STATE.instanceID, STATE.instanceName = 36, "Las Minas de la Muerte"
 -- DungeonJournal installed (a stand-in with its public functions): the dungeon's map has a "Journal" button that opens
 -- it on that dungeon's bosses; matched by the data's English name, by your language's name, or a wing's first page
 local opened, toggled = nil, 0

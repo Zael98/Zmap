@@ -3,6 +3,7 @@
 -- tables have none of the dungeons', its install has the pictures; Forever's new dungeons, that no game has a map
 -- of, by the game's minimap of them), a dungeon's bosses in order beside it (numbered on the map where their place
 -- is known), and back to the world map (the button, or a right-click).
+-- Inside a dungeon, your arrow where DungeonNav (when it is installed) works out you are.
 -- On a battleground, what the game says moves on it: your group (drawn by the game's own frame, which knows where
 -- they are even where Lua is not told), its objectives (bases, towers, graveyards, in their owner's colours) and
 -- the flags.
@@ -22,6 +23,8 @@ local pictureW, pictureH = ART_W, ART_H
 local current   -- { inst, floor, name }
 local units     -- the game's group frame (false: this client has none)
 local poiPins, flagPins = {}, {}
+local you             -- your arrow inside a dungeon (from DungeonNav)
+local youPins = {}
 
 local function Data(inst) return ns.DUNGEON_MAPS and ns.DUNGEON_MAPS[inst] end
 
@@ -93,7 +96,7 @@ local function Layout()
             tex:SetPoint("TOPLEFT", art, "TOPLEFT", tex.x * s, -tex.y * s)
         end
     end
-    for _, pins in ipairs({ bossPins, poiPins, flagPins }) do
+    for _, pins in ipairs({ bossPins, poiPins, flagPins, youPins }) do
         for _, pin in ipairs(pins) do
             if pin:IsShown() then Place(pin) end
         end
@@ -437,6 +440,122 @@ local function LiveUpdate(_, elapsed)
     end
 end
 
+--------------------------------------------------------------------------------------------------------------
+-- Where you are inside a dungeon. The game tells addons nothing there, but DungeonNav (Dungeon Maps Navigation,
+-- by smitrovic), when it is installed, works it out: Zmap asks its locator (DungeonNavLocator: Start, Get,
+-- IsRunning, Stop, what it offers other code) and draws your arrow on the floor that holds you. Nothing of
+-- DungeonNav is copied into Zmap; its own option to find you ("locate") is followed.
+--------------------------------------------------------------------------------------------------------------
+
+local TILE_YARDS = 1600 / 3   -- a terrain tile's side
+local CHOSEN = 15             -- seconds a floor you picked stays, wherever your arrow is
+local startedNav              -- (Zmap started DungeonNav's locator: it stops it when the map closes)
+
+-- an instance's world yards (x north, y west) on a floor's picture (0..1 of it)
+function D.WorldToFloor(floor, wx, wy)
+    local w = floor.world
+    if w then
+        return (w[4] - wy) / (w[4] - w[2]), (w[3] - wx) / (w[3] - w[1])
+    end
+    local c = floor.crop
+    if c then
+        local col, row = 32 - wy / TILE_YARDS, 32 - wx / TILE_YARDS
+        return (col - c[2]) / (c[4] - c[2]), (row - c[1]) / (c[3] - c[1])
+    end
+end
+
+local function OnFloor(floor, wx, wy)
+    local u, v = D.WorldToFloor(floor, wx, wy)
+    if u and u >= 0 and u <= 1 and v >= 0 and v <= 1 then return u, v end
+end
+
+local function Navigator()
+    local nav = _G.DungeonNavLocator
+    if type(nav) ~= "table" or not (nav.Start and nav.Get and nav.IsRunning) then return end
+    if type(_G.DungeonNavDB) == "table" and _G.DungeonNavDB.locate == false then return end
+    return nav
+end
+
+-- the dungeon shown is the one you are in, and DungeonNav can find you there
+local function Finding()
+    if not (current and IsInInstance()) then return end
+    local _, _, _, _, _, _, _, inst = GetInstanceInfo()
+    return inst == current.inst and Navigator()
+end
+
+local function YouArrow()
+    if not you then
+        you = CreateFrame("Frame", nil, art)
+        you:SetSize(24, 24)
+        you:SetFrameLevel(art:GetFrameLevel() + 7)
+        you.icon = you:CreateTexture(nil, "OVERLAY")
+        you.icon:SetAllPoints()
+        you.icon:SetAtlas("minimaparrow")
+        youPins[1] = you
+    end
+    return you
+end
+
+local function UpdateYou()
+    local nav = Finding()
+    if not nav then
+        if you then you:Hide() end
+        return
+    end
+    if not nav.IsRunning() then
+        local ok, started = pcall(nav.Start, current.inst)
+        if ok and started then startedNav = true end
+    end
+    local ok, wx, wy, _, yaw, age = pcall(nav.Get)
+    if not (ok and wx and wy) or (age and age > 10) then
+        if you then you:Hide() end
+        return
+    end
+    local floors = Data(current.inst).floors
+    local u, v = OnFloor(floors[current.floor], wx, wy)
+    if not u and not (current.chosen and GetTime() - current.chosen < CHOSEN) then
+        for i, floor in ipairs(floors) do   -- (the first floor that holds you: the map goes there)
+            if i ~= current.floor and OnFloor(floor, wx, wy) then
+                ShowFloor(i)
+                u, v = OnFloor(floor, wx, wy)
+                break
+            end
+        end
+    end
+    local arrow = YouArrow()
+    if not u then
+        arrow:Hide()
+        return
+    end
+    arrow.x, arrow.y = u, v
+    if yaw then arrow.icon:SetRotation(yaw) end
+    arrow:Show()
+    Place(arrow)
+end
+
+local function StopYou()
+    if you then you:Hide() end
+    local nav = _G.DungeonNavLocator
+    if startedNav and type(nav) == "table" and nav.Stop and nav.IsRunning and nav.IsRunning() then pcall(nav.Stop) end
+    startedNav = nil
+end
+
+ns.On("ZMAP_HIDE", StopYou)   -- (the map closed with the dungeon's shown: its OnHide does it too)
+
+-- for /zmap check and the tests: your arrow on the floor shown (x, y), or nil
+function D.You()
+    if you and you:IsShown() then return you.x, you.y, current and current.floor end
+end
+
+local youWait = 0
+local function DungeonUpdate(_, elapsed)
+    youWait = youWait - elapsed
+    if youWait <= 0 then
+        youWait = 0.1
+        UpdateYou()
+    end
+end
+
 local function StartLive()
     local map = LiveMap()
     local f = map and Units()
@@ -452,7 +571,15 @@ local function StartLive()
     UpdatePOIs()
     flagWait, carrierWait = 0, 0
     UpdateFlags()
-    view:SetScript("OnUpdate", map and ns.Guard(LiveUpdate) or nil)
+    youWait = 0
+    if map then
+        view:SetScript("OnUpdate", ns.Guard(LiveUpdate))
+    elseif Finding() then
+        view:SetScript("OnUpdate", ns.Guard(DungeonUpdate))
+    else
+        view:SetScript("OnUpdate", nil)
+        if you then you:Hide() end
+    end
 end
 
 ns.On("AREA_POIS_UPDATED", function()
@@ -490,6 +617,7 @@ local function Create(viewport)
     view:EnableMouseWheel(true)
     view:SetScript("OnMouseWheel", function() end)
     view:SetScript("OnMouseUp", BackOnRightClick)
+    view:SetScript("OnHide", StopYou)
     view:Hide()
     local bg = view:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
@@ -575,7 +703,10 @@ function D.Open(inst, name, floorIndex)
             b:ClearAllPoints()
             b:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", x, 6)
             x = x + b:GetWidth() + 4
-            b:SetScript("OnClick", function() ShowFloor(i) end)
+            b:SetScript("OnClick", function()
+                current.chosen = GetTime()   -- (your arrow does not take the map to its floor for a while)
+                ShowFloor(i)
+            end)
             b:Show()
         end
     end

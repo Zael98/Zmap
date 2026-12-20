@@ -731,9 +731,17 @@ def minimap_floor(wdt, areas):
 def build_dungeon_maps():
     um = {r["ID"]: r for r in table("UiMap", build=MISTS)}
     inst_of = {}
+    world = {}   # [uiMap] = (min x, min y, max x, max y): the instance's world yards its picture covers
     for r in table("UiMapAssignment", build=MISTS):
         if um.get(r["UiMapID"], {}).get("Type") == "4":
             inst_of.setdefault(r["UiMapID"], int(r["MapID"]))
+            if (r["UiMin_0"], r["UiMin_1"], r["UiMax_0"], r["UiMax_1"]) == ("0", "0", "1", "1") \
+                    and int(r["MapID"]) == inst_of[r["UiMapID"]]:
+                x1, y1, x2, y2 = (float(r[f"Region_{i}"]) for i in (0, 1, 3, 4))
+                if r["UiMapID"] in world:
+                    a = world[r["UiMapID"]]
+                    x1, y1, x2, y2 = min(x1, a[0]), min(y1, a[1]), max(x2, a[2]), max(y2, a[3])
+                world[r["UiMapID"]] = (x1, y1, x2, y2)
     art = {r["UiMapID"]: r["UiMapArtID"] for r in table("UiMapXMapArt", build=MISTS) if r["PhaseID"] == "0"}
     tiles = {}
     for r in table("UiMapArtTile", build=MISTS):
@@ -748,7 +756,8 @@ def build_dungeon_maps():
         if len(ts) != 12:
             continue   # (not the 4 x 3 classic picture)
         out.setdefault(inst, []).append({"ui": int(m), "order": order.get(m, 0), "tiles": [int(t["FileDataID"]) for t in ts],
-                                         "names": {loc: floor_names[loc].get(m, "") for loc in LOCALES}, "bosses": []})
+                                         "names": {loc: floor_names[loc].get(m, "") for loc in LOCALES}, "bosses": [],
+                                         "world": world.get(m)})
     rebuilt = {int(j["MapID"]) for jid, j in journal.items() if int(jid) in REBUILT}
     forever = {int(r["ID"]) for r in table("Map") if r["InstanceType"] in ("1", "2")}
     for inst in list(out):
@@ -913,6 +922,7 @@ def write_dungeon_maps(dmaps):
          "--   overlays (drawn whole) = { { w, h, x, y, fileIDs... }, ... } or nil }, ... },",
          "--   or a dungeon no game has a map of, its minimap: { { minimap tiles row by row (0: none) }, { names },",
          "--   crop = { top, left, bottom, right } } (the part of them shown, in tiles of the 64 x 64 terrain grid)",
+         "--   world = { min x, min y, max x, max y }: the instance's world yards a picture covers (x north, y west)",
          "--   bosses = { { { names }, floor (0: its place is not known), x, y }, ... } } (floors and bosses in order)",
          "--   map: a battleground's uiMap (where the game places your group, its objectives and flags); capture: the",
          "--   seconds an assaulted objective takes to fall; conflicts: [the point of interest of an objective in",
@@ -933,6 +943,8 @@ def write_dungeon_maps(dmaps):
                 ovs = ", { " + ", ".join(f"{{ {o['w']}, {o['h']}, {o['x']}, {o['y']}, {', '.join(str(x) for x in o['fdids'])} }}"
                                          for o in f["overlays"]) + " }"
             crop = f", crop = {{ {', '.join(f'{v:.4f}' for v in f['crop'])} }}" if f.get("crop") else ""
+            if f.get("world"):
+                crop += f", world = {{ {', '.join(f'{v:.1f}' for v in f['world'])} }}"
             L.append(f"        {{ {{ {', '.join(str(t) for t in f['tiles'])} }}, {loc_names(f['names'])}{ovs}{crop} }},")
         L.append("    }, bosses = {")
         for b in d["bosses"]:
