@@ -430,12 +430,14 @@ def build_flights():
 
 # Boats and zeppelins sail the "Transport" taxi paths: points per continent, docking where a point has a delay.
 # The tables don't say which route a path is, so they are named here (by the docks their points reach).
-TRANSPORTS = {   # path: kind, faction, name (the key), the areas at its ends (their names, in each language)
+TRANSPORTS = {   # path: kind, faction, name (the key), the areas of its stops in order (their names, in each language)
     241: ("boat", "N", "Booty Bay - Ratchet", (35, 392)),
     285: ("zeppelin", "H", "Grom'gol - Orgrimmar", (117, 1637)),
     292: ("boat", "A", "Menethil Harbor - Theramore", (150, 513)),
     293: ("boat", "A", "Rut'theran Village - Auberdine", (702, 442)),
-    295: ("boat", "A", "Menethil Harbor - Auberdine", (150, 442)),
+    # Forever's Menethil boat sails a one-way loop through Southshore (its old path 295 is unused)
+    11167: ("boat", "A", "Menethil Harbor - Southshore - Auberdine", (150, 271, 442)),
+    11616: ("boat", "A", "Stormwind Harbor - Auberdine", (17203, 442)),
     301: ("zeppelin", "H", "Undercity - Grom'gol", (1497, 117)),
     302: ("zeppelin", "H", "Orgrimmar - Undercity", (1637, 1497)),
     303: ("boat", "A", "Feathermoon Stronghold - Feralas", (1116, 357)),
@@ -491,12 +493,14 @@ def build_transports():
             pieces[-1][1].append((x, y))
             if r["Delay"] != "0":
                 docks.append((inst, x, y))
-        if len(docks) > 2:   # its two docks: the stops farthest apart (a ferry's path is a loop)
-            docks = list(max(((a, b) for i, a in enumerate(docks) for b in docks[i + 1:]),
-                             key=lambda ab: (ab[0][0] != ab[1][0], math.dist(ab[0][1:], ab[1][1:]))))
-        a, b = (areas[str(e)] for e in ends)
+        # its docks in the order it calls there (a ferry's path comes back to the first: once each)
+        docks = [d for i, d in enumerate(docks)
+                 if not any(e[0] == d[0] and math.dist(e[1:], d[1:]) < 300 for e in docks[:i])]
+        if len(docks) != len(ends):
+            raise RuntimeError(f"transport path {pid}: {len(docks)} stops, {len(ends)} named")
+        stops = [areas[str(e)] for e in ends]
         out.append({"kind": kind, "fac": fac, "name": name,
-                    "names": {loc: f"{a.get(loc) or a['enUS']} - {b.get(loc) or b['enUS']}" for loc in LOCALES},
+                    "names": {loc: " - ".join(a.get(loc) or a["enUS"] for a in stops) for loc in LOCALES},
                     "pieces": [(inst, simplify(p, 25)) for inst, p in pieces], "docks": docks})
     return out
 
@@ -620,7 +624,8 @@ def write_flights(nodes, paths):
 def write_places(transports, entrances, levels, tram):
     L = [HEADER.format(build=BUILD), "local _, ns = ...", "",
          "-- boats and zeppelins: { kind, faction (A, H or N), route (its key), { { instance, { x1, y1, x2, y2, ... } },",
-         "--   ... } (the way it sails, per continent, world yards), { { instance, x, y } at each end } (its docks),",
+         "--   ... } (the way it sails, per continent, world yards), { { instance, x, y } at each stop } (its docks, in the",
+         "--   order it calls there; with more than two it sails them one way round),",
          "--   { route names, one per language } }",
          "ns.TRANSPORTS = {"]
     for t in transports:

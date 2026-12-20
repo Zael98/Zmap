@@ -31,6 +31,22 @@ ZNS.Route.Check()
 OUT(("step after reaching the first: %d, panel rows %d"):format(ZNS.Route.Current().step, #r.legs))
 ZNS.Route.Clear()
 OUT("cleared: " .. tostring(ZNS.Route.Current() == nil and ZNS.Arrow.Target() == nil))
+-- Forever's boats: Southshore is a stop of the Menethil boat (one way round: Menethil, Southshore, Auberdine),
+-- and Stormwind's harbour sails to Auberdine
+local function BoatFrom()
+    for _, leg in ipairs(ZNS.Route.Current().legs) do
+        if leg.mode == "boat" then return ("%d,%d"):format(leg.from.x, leg.from.y) end
+    end
+end
+STATE.player.wx, STATE.player.wy = -1090, -560
+local au, av = ZNS.Geo.FromYards(1, 6420, 830)
+ZNS.Route.To(au, av, "Auberdine")
+OUT(("southshore to auberdine: %s, boat from %s"):format(Modes(), tostring(BoatFrom())))
+STATE.player.wx, STATE.player.wy = -8640, 1330
+ZNS.Route.To(au, av, "Auberdine")
+OUT(("stormwind harbor to auberdine: %s, boat from %s"):format(Modes(), tostring(BoatFrom())))
+ZNS.Route.Clear()
+STATE.player.wx, STATE.player.wy = first.to.x, first.to.y
 -- a new character, no flight master's map seen yet: no flights in the way (the client marks none unknown)
 ZNS.char.flights = nil
 ZNS.Route.To(iu, iv, "Forjaz")

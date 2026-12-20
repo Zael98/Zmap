@@ -135,12 +135,20 @@ local function Places(start, dest)
     local links = {}   -- { from, to, seconds, mode, name }: both ways for boats and the tram
     for _, t in ipairs(ns.TRANSPORTS) do
         if Mine(t[2]) then
-            local a, b = t[5][1], t[5][2]
-            local pa = { instance = a[1], x = a[2], y = a[3], name = L.DOCK:format(ns.Name(t[6])) }
-            local pb = { instance = b[1], x = b[2], y = b[3], name = pa.name }
-            places[#places + 1], places[#places + 2] = pa, pb
-            links[#links + 1] = { pa, pb, CROSSING, t[1], ns.Name(t[6]) }
-            links[#links + 1] = { pb, pa, CROSSING, t[1], ns.Name(t[6]) }
+            local route = ns.Name(t[6])
+            local docks = {}
+            for i, d in ipairs(t[5]) do
+                docks[i] = { instance = d[1], x = d[2], y = d[3], name = L.DOCK:format(route) }
+                places[#places + 1] = docks[i]
+            end
+            if #docks == 2 then   -- back and forth
+                links[#links + 1] = { docks[1], docks[2], CROSSING, t[1], route }
+                links[#links + 1] = { docks[2], docks[1], CROSSING, t[1], route }
+            else                  -- one way round, calling at each in turn
+                for i, d in ipairs(docks) do
+                    links[#links + 1] = { d, docks[i % #docks + 1], CROSSING, t[1], route }
+                end
+            end
         end
     end
     if ns.TRAM and Mine("A") then   -- (its doors are in Stormwind and Ironforge)
