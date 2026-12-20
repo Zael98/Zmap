@@ -53,7 +53,7 @@ CHECKS = {
                         r"^origin chosen: true, tooltip from it: true$",
                         r"^timer: bar shown true, text .*Volando a .*$", r"^landed: recorded 9\d\.?\d* s, bar hidden true$",
                         r"^speed learned: true$", r"^game route: timer (\d+) s, through Sentinel Hill true, zmap's quickest (?!\1 )\d+ s$", r"^advice: fly to 6, text Para Forjaz, vuela a .*, button true$", r"^advice goldshire: A Villadorada se llega antes por tierra desde aquí$", r"^errors 0$"]),
-    "social": (False, [r"^broadcast on login: P\t1429\t", r"^no broadcast in instance: true$",
+    "social": (False, [r"^broadcast on login: P\t1429\t", r"^no broadcast in instance: true$", r"^told openmap: L1\t1429\t0\.\d{4}\t0\.\d{4}\t[A-Z]+\t\d+ GUILD$", r"^openmap told it stops: L0 GUILD$", r"^openmap guildmate: .*Nivel 20.*$", r"^openmap stopped: guild pins 1$",
                        r"^guildmate shown: Lyra$", r"^guildmate tooltip: .*Nivel 33.*$",
                        r"^you are not a guildmate: Domi-Otro, Lyra$", r"^roster without you: Korra-Nube$", r"^expired: 0$",
                        r"^group shown: Thrall$", r"^query answered: true$", r"^errors 0$"]),

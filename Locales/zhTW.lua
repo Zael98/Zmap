@@ -113,7 +113,7 @@ ns.LOCALES.TW = {
     OPT_GROUP = "我的隊伍", OPT_GUILD = "我的公會", OPT_PINS = "我的標記", OPT_HERBS = "草藥", OPT_ORE = "礦石",
     OPT_TOWNSFOLK = "村民", OPT_MINIMAP = "近處地形（小地圖）",
     OPT_SHARE_GUILD = "與公會分享我的位置",
-    OPT_SHARE_GUILD_TIP = "使用 Zmap 的公會成員能在地圖上看到你。在副本或戰鬥中從不分享。",
+    OPT_SHARE_GUILD_TIP = "使用 Zmap 或 OpenMap 的公會成員能在地圖上看到你。在副本或戰鬥中從不分享。",
     OPT_SHARE_FINDS = "分享我發現的草藥、礦石和居民",
     OPT_SHARE_FINDS_TIP = "與公會中的 Zmap 使用者分享：大家的地圖都學得更快。",
     OPT_ARROW = "螢幕上指向目的地的箭頭",

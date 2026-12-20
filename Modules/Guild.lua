@@ -1,5 +1,7 @@
 -- Guildmates who use Zmap, on your map: each sends where they are to the guild (addon messages, never in
 -- instances or combat) every so often, if they share it (on by default; the options turn it off).
+-- OpenMap users too, both ways: OpenMap says where it is on its own prefix, "OpenMapLoc" (tab-separated
+-- "L1, uiMapID, x, y, CLASS, level", and "L0" when it stops); Zmap reads it, and says it the same way.
 local _, ns = ...
 local L, Geo, Comm = ns.L, ns.Geo, ns.Comm
 
@@ -8,6 +10,12 @@ local QUIET = 60         -- ... and while we stand still
 local TTL = 75           -- a guildmate not heard from for this long leaves the map
 local members = {}       -- [sender] = { m, x, y, level, class, t }
 local last = {}          -- what we sent last: m, x, y, t
+local OPENMAP = "OpenMapLoc"
+local toldOpenMap        -- (an L1 went out: an L0 says when it stops)
+
+if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
+    C_ChatInfo.RegisterAddonMessagePrefix(OPENMAP)
+end
 
 local P = ns.Pins.New("guild", { level = 70, size = 13, option = "guild" })
 
@@ -63,17 +71,76 @@ Comm.On("P", function(sender, channel, m, x, y, level, class)
     P:Update()
 end)
 
+-- A map OpenMap names that Zmap does not draw (a cave, a district): the point on the map above it that Zmap does
+local function UpTo(m, x, y)
+    for _ = 1, 6 do
+        if Geo.Kind(m) then return m, x, y end
+        local info = C_Map.GetMapInfo(m)
+        local parent = info and info.parentMapID
+        if not parent or parent == 0 or not C_Map.GetMapRectOnMap then return end
+        local l, r, t, b = C_Map.GetMapRectOnMap(m, parent)
+        if not l then return end
+        m, x, y = parent, l + (r - l) * x, t + (b - t) * y
+    end
+end
+
+ns.On("CHAT_MSG_ADDON", function(prefix, text, channel, sender)
+    if prefix ~= OPENMAP or channel ~= "GUILD" or not text or not sender then return end
+    if issecretvalue and (issecretvalue(text) or issecretvalue(sender)) then return end
+    if ns.IsMe(sender) then return end
+    local kind, m, x, y, class, level = strsplit("\t", text)
+    if kind == "L0" then
+        if members[sender] then
+            members[sender] = nil
+            P:Update()
+        end
+        return
+    end
+    m, x, y = tonumber(m), tonumber(x), tonumber(y)
+    if kind ~= "L1" or not (m and x and y) or x < 0 or x > 1 or y < 0 or y > 1 then return end
+    m, x, y = UpTo(m, x, y)
+    if not m then return end
+    level = tonumber(level)
+    members[sender] = { m = m, x = x, y = y, level = level ~= 0 and level or nil,
+                        class = class and class:match("^%u+$"), t = GetTime() }
+    P:Update()
+end)
+
+local function OpenMapLoaded()
+    local loaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
+    return loaded and loaded("OpenMap")
+end
+
+-- ... to OpenMap users (unless OpenMap runs here too: it says it itself)
+local function TellOpenMap(text)
+    if OpenMapLoaded() or not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then return end
+    return pcall(C_ChatInfo.SendAddonMessage, OPENMAP, text, "GUILD")
+end
+
+-- sharing stopped (the option, an instance): OpenMap would keep the last place for a while
+local function StopOpenMap()
+    if toldOpenMap and IsInGuild() and not InCombatLockdown() then
+        toldOpenMap = nil
+        TellOpenMap("L0")
+    end
+end
+
 -- someone came online and asks where everyone is
 local function Broadcast(force)
-    if not ns.db or not ns.Opt("shareGuild") or not IsInGuild() then return end
-    if InCombatLockdown() or IsInInstance() then return end
+    if not ns.db or not IsInGuild() then return end
+    if not ns.Opt("shareGuild") or IsInInstance() then return StopOpenMap() end
+    if InCombatLockdown() then return end
     local _, _, m, x, y = Geo.UnitPosition("player")
     if not m then return end
     local now = GetTime()
     local moved = last.m ~= m or math.abs((last.x or 0) - x) > 0.002 or math.abs((last.y or 0) - y) > 0.002
     if not force and not moved and now - (last.t or 0) < QUIET then return end
-    if Comm.Send("P", "GUILD", nil, m, ("%.4f"):format(x), ("%.4f"):format(y), UnitLevel("player"), select(2, UnitClass("player"))) then
+    local level, class = UnitLevel("player"), select(2, UnitClass("player"))
+    if Comm.Send("P", "GUILD", nil, m, ("%.4f"):format(x), ("%.4f"):format(y), level, class) then
         last.m, last.x, last.y, last.t = m, x, y, now
+        if TellOpenMap(("L1\t%d\t%.4f\t%.4f\t%s\t%d"):format(m, x, y, class or "", level or 0)) then
+            toldOpenMap = true
+        end
     end
 end
 

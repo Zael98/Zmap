@@ -113,7 +113,7 @@ ns.LOCALES.FR = {
     OPT_GROUP = "Mon groupe", OPT_GUILD = "Ma guilde", OPT_PINS = "Mes repères", OPT_HERBS = "Herbes", OPT_ORE = "Minerais",
     OPT_TOWNSFOLK = "Citadins", OPT_MINIMAP = "Terrain de près (minicarte)",
     OPT_SHARE_GUILD = "Partager ma position avec ma guilde",
-    OPT_SHARE_GUILD_TIP = "Vos camarades de guilde avec Zmap vous voient sur leur carte. Jamais en instance ni en combat.",
+    OPT_SHARE_GUILD_TIP = "Vos camarades de guilde avec Zmap ou OpenMap vous voient sur leur carte. Jamais en instance ni en combat.",
     OPT_SHARE_FINDS = "Partager les herbes, minerais et habitants que je trouve",
     OPT_SHARE_FINDS_TIP = "Avec les utilisateurs de Zmap de votre guilde : toutes les cartes apprennent plus vite.",
     OPT_ARROW = "Flèche à l'écran vers la destination",

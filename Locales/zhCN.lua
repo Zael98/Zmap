@@ -113,7 +113,7 @@ ns.LOCALES.ZH = {
     OPT_GROUP = "我的队伍", OPT_GUILD = "我的公会", OPT_PINS = "我的标记", OPT_HERBS = "草药", OPT_ORE = "矿石",
     OPT_TOWNSFOLK = "镇民", OPT_MINIMAP = "近处地形（小地图）",
     OPT_SHARE_GUILD = "与公会分享我的位置",
-    OPT_SHARE_GUILD_TIP = "使用 Zmap 的公会成员能在地图上看到你。在副本或战斗中从不分享。",
+    OPT_SHARE_GUILD_TIP = "使用 Zmap 或 OpenMap 的公会成员能在地图上看到你。在副本或战斗中从不分享。",
     OPT_SHARE_FINDS = "分享我发现的草药、矿石和居民",
     OPT_SHARE_FINDS_TIP = "与公会中的 Zmap 用户分享：大家的地图都学得更快。",
     OPT_ARROW = "屏幕上指向目的地的箭头",

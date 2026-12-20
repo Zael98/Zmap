@@ -113,7 +113,7 @@ ns.LOCALES.DE = {
     OPT_GROUP = "Meine Gruppe", OPT_GUILD = "Meine Gilde", OPT_PINS = "Meine Pins", OPT_HERBS = "Kräuter", OPT_ORE = "Erze",
     OPT_TOWNSFOLK = "Stadtbevölkerung", OPT_MINIMAP = "Gelände aus der Nähe (Minikarte)",
     OPT_SHARE_GUILD = "Meine Position mit meiner Gilde teilen",
-    OPT_SHARE_GUILD_TIP = "Deine Gildenmitglieder mit Zmap sehen dich auf ihrer Karte. Nie in Instanzen oder im Kampf.",
+    OPT_SHARE_GUILD_TIP = "Deine Gildenmitglieder mit Zmap oder OpenMap sehen dich auf ihrer Karte. Nie in Instanzen oder im Kampf.",
     OPT_SHARE_FINDS = "Gefundene Kräuter, Erze und Stadtbevölkerung teilen",
     OPT_SHARE_FINDS_TIP = "Mit den Zmap-Nutzern deiner Gilde: so lernen alle Karten schneller.",
     OPT_ARROW = "Pfeil auf dem Bildschirm zum Ziel",

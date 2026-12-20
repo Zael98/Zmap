@@ -113,7 +113,7 @@ ns.LOCALES.IT = {
     OPT_GROUP = "Il mio gruppo", OPT_GUILD = "La mia gilda", OPT_PINS = "I miei segnalini", OPT_HERBS = "Erbe", OPT_ORE = "Minerali",
     OPT_TOWNSFOLK = "Abitanti delle città", OPT_MINIMAP = "Terreno da vicino (minimappa)",
     OPT_SHARE_GUILD = "Condividi la mia posizione con la gilda",
-    OPT_SHARE_GUILD_TIP = "I compagni di gilda con Zmap ti vedono sulla loro mappa. Mai in istanza o in combattimento.",
+    OPT_SHARE_GUILD_TIP = "I compagni di gilda con Zmap o OpenMap ti vedono sulla loro mappa. Mai in istanza o in combattimento.",
     OPT_SHARE_FINDS = "Condividi erbe, minerali e abitanti che trovo",
     OPT_SHARE_FINDS_TIP = "Con chi usa Zmap nella tua gilda: tutte le mappe imparano prima.",
     OPT_ARROW = "Freccia sullo schermo verso la destinazione",

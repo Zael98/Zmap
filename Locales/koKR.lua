@@ -113,7 +113,7 @@ ns.LOCALES.KO = {
     OPT_GROUP = "내 파티", OPT_GUILD = "내 길드", OPT_PINS = "내 핀", OPT_HERBS = "약초", OPT_ORE = "광석",
     OPT_TOWNSFOLK = "마을 주민", OPT_MINIMAP = "가까운 지형 (미니맵)",
     OPT_SHARE_GUILD = "길드와 내 위치 공유",
-    OPT_SHARE_GUILD_TIP = "Zmap을 쓰는 길드원은 지도에서 나를 봅니다. 인스턴스나 전투 중에는 공유하지 않습니다.",
+    OPT_SHARE_GUILD_TIP = "Zmap이나 OpenMap을 쓰는 길드원은 지도에서 나를 봅니다. 인스턴스나 전투 중에는 공유하지 않습니다.",
     OPT_SHARE_FINDS = "찾은 약초, 광석, 주민 공유",
     OPT_SHARE_FINDS_TIP = "길드의 Zmap 사용자와: 모두의 지도가 더 빨리 배웁니다.",
     OPT_ARROW = "목적지를 가리키는 화면 화살표",
