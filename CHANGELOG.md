@@ -1,5 +1,15 @@
 # Zmap
 
+## 1.7.13 — Forever's boats, OpenMap guildmates, highlighted unexplored areas
+
+- **Forever's boats**: the Menethil Harbor boat sails one way round Menethil Harbor, Southshore and Auberdine, and Southshore now has its dock on the map. The new Stormwind Harbor boat to Auberdine is on the map too, and the route planner uses both.
+- **OpenMap users in your guild** are on your map, and they see you on theirs (only with "Share my position with my guild" on, never in instances or combat).
+- **Unexplored areas: highlighted**: a fourth choice draws each area you still have to discover in amber, in its own shape, to find what is left for exploration and Legacy points.
+- **Wowhead link** in the quest log's right-click menu: the quest's WoW Forever page on Wowhead, in a box to copy.
+- Fixed: after using the "Blizzard map" button, clicking a quest in Blizzard's quest list during combat was blocked ("Zmap blocked from using Button:SetPassThroughButtons()").
+- The minimap's quest marks cost much less: they are only drawn again when you move, turn or zoom, and only your continent's are looked at.
+- Data from Forever build 1.60.1.71309 and Questie bundle v12.18.0+v1.1.10.
+
 ## 1.7.12 — Search quests to pick up
 
 - **The search finds the quests you can pick up** (those the map marks with a "!": for your level, race and class, not done yet), as "Quest to pick up · <who gives it>". Choosing one takes the map to the nearest place it is given, marks it and points the arrow there. The quests in your log are found as before, at their nearest objective.
