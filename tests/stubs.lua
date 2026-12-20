@@ -375,7 +375,7 @@ function IsTradeskillTrainer() return STATE.npc and STATE.npc.profession end
 function GetBindingKey(action) if action == "TOGGLEWORLDMAP" then return "M" elseif action == "TOGGLEQUESTLOG" then return "L" end end
 function SetOverrideBindingClick(owner, prio, key, button) STATE.bindings[key] = button end
 function ClearOverrideBindings() wipe(STATE.bindings) end
-function ToggleWorldMap() STATE.blizzardMap = true end
+function ToggleWorldMap() STATE.blizzardMap = true; STATE.toggledWorldMap = true end
 function QuestMapFrame_OpenToQuestDetails(id) STATE.openedQuest = id end
 function TakeTaxiNode(slot) STATE.tookSlot = slot end
 -- the route the game flies: STATE.taxiRoute = { { fromSlot, toSlot }, ... } (a slot is its node id in the stubs)
@@ -563,6 +563,7 @@ local function ZoneHolding(u, v, cont)
 end
 
 C_Map = {}
+function C_Map.OpenWorldMap() STATE.blizzardMap = true end
 function C_Map.GetMapInfo(id)
     local d = ZNS.MAPS[id]
     if not d then

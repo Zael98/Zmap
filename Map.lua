@@ -524,10 +524,16 @@ function Map.ToggleQuests()
     ns.QuestPanel.Toggle(true)
 end
 
--- Blizzard's own map (and its quest log)
+-- Blizzard's own map (and its quest log). C_Map.OpenWorldMap, not ToggleWorldMap: called from an addon,
+-- ToggleWorldMap taints Blizzard's quest list, and clicking a quest there in combat is then blocked
+-- (SetPassThroughButtons).
 function Map.OpenBlizzard()
     Map.Close()
-    if ToggleWorldMap then ToggleWorldMap() end
+    if C_Map.OpenWorldMap then
+        C_Map.OpenWorldMap()
+    elseif ToggleWorldMap then
+        ToggleWorldMap()
+    end
 end
 
 ns.commands.reset = function()

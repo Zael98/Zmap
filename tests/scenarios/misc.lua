@@ -8,6 +8,10 @@ ZNS.SetOpt("replaceMap", true)
 local during = STATE.bindings.M
 STATE.combat = false
 EVENT("PLAYER_REGEN_ENABLED")
+ZNS.Map.Open()
+ZNS.Map.OpenBlizzard()
+OUT(("blizzard map: shown %s, toggled %s, zmap shown %s"):format(tostring(STATE.blizzardMap), tostring(STATE.toggledWorldMap), tostring(ZmapFrame:IsShown())))
+STATE.blizzardMap = nil
 OUT("binding in combat: " .. (during and "applied" or "deferred") .. ", then " .. tostring(STATE.bindings.M and "M"))
 
 local checks, replace = 0, nil
