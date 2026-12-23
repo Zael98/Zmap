@@ -48,12 +48,15 @@ end
 local hub = CreateFrame("Frame")
 local listeners = {}
 
-function ns.On(event, fn)
+-- unit: only that unit's (UNIT_HEALTH comes many times a second in a raid; one unit for an event)
+function ns.On(event, fn, unit)
     local list = listeners[event]
     if not list then
         list = {}
         listeners[event] = list
-        if not event:find("^ZMAP_") then
+        if unit then
+            hub:RegisterUnitEvent(event, unit)
+        elseif not event:find("^ZMAP_") then
             pcall(hub.RegisterEvent, hub, event)   -- (an event this client lacks is simply never heard)
         end
     end

@@ -140,14 +140,10 @@ local function Dynamic()
     end
     -- every kind of herb and ore (by the item's name in your language): the nearest one
     for _, k in ipairs(ns.NodeKinds()) do
-        local spawns = ns.NodeSpawns(k.item, k.name)
-        if spawns[1] then
-            local u, v = Geo.ToWorld(spawns[1][1], spawns[1][2], spawns[1][3])
-            local e = Entry("node", ns.ItemName(k.item, k.name), k.kind == "herb" and L.HERB or L.ORE, u, v, 9,
-                k.kind == "herb" and "Interface\\Icons\\INV_Misc_Herb_01" or "Interface\\Icons\\INV_Ore_Copper_01")
-            e.spawns = spawns
-            Add(e)
-        end
+        local e = Entry("node", ns.ItemName(k.item, k.name), k.kind == "herb" and L.HERB or L.ORE, 0, 0, 9,
+            k.kind == "herb" and "Interface\\Icons\\INV_Misc_Herb_01" or "Interface\\Icons\\INV_Ore_Copper_01")
+        e.node = k   -- (where it grows, only once it matches: thousands of places, for every letter typed)
+        Add(e)
     end
     -- the quests you carry: their nearest objective, or who takes them once done
     local marks = ns.QuestMap.Objectives()
@@ -237,10 +233,13 @@ end
 
 local function Match(c, want, found)
     local rank = Rank(c.kind, c.key, c.alt, c.subKey, want)
-    if rank then
-        c.rank = rank
-        found[#found + 1] = c
+    if not rank then return end
+    if c.node then
+        c.spawns = ns.NodeSpawns(c.node.item, c.node.name)
+        if not c.spawns[1] then return end
     end
+    c.rank = rank
+    found[#found + 1] = c
 end
 
 function Search.Find(text)

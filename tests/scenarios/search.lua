@@ -68,4 +68,18 @@ for _, w in ipairs(ALL_WIDGETS) do
     end
 end
 OUT(("rows: %d, name over what it is %s"):format(rows, tostring(apart)))
+-- a herb of the data (Silverleaf): at its place nearest to you. Where the herbs and ore grow is only looked up for those
+-- that match, and the game is asked for each quest's title once, however many letters are typed
+local looked, asked, NodeSpawns = 0, 0, ZNS.NodeSpawns
+ZNS.NodeSpawns = function(...) looked = looked + 1 return NodeSpawns(...) end
+C_QuestLog.GetTitleForQuestID = function() end
+C_QuestLog.RequestLoadQuestByID = function() asked = asked + 1 end
+local herb
+for _, c in ipairs(ZNS.Search.Find(ZNS.ItemName(765, "Silverleaf"))) do if c.node then herb = c end end
+local m, x, y = ZNS.Npcs.NearestOf(NodeSpawns(765, "Silverleaf"))
+local hu, hv = ZNS.Geo.ToWorld(m, x, y)
+local first = asked
+for _, text in ipairs({ "vi", "vil", "vill" }) do ZNS.Search.Find(text) end
+OUT(("a herb of the data: nearest %s, in %s; kinds looked up %d; titles asked for %s, again %d"):format(
+    tostring(herb ~= nil and herb.u == hu and herb.v == hv), tostring(herb and herb.zone), looked, tostring(first > 0), asked - first))
 OUT("errors " .. #STATE.errors)

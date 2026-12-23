@@ -142,10 +142,14 @@ local function Trivial(q, level)
 end
 
 -- the quest's name in your language when the game has it (it is asked for, for next time), else English
+local asked = {}   -- (the game is asked for each quest once: the search wants hundreds of titles for every letter typed)
 function QM.Title(id)
     local title = C_QuestLog.GetTitleForQuestID and C_QuestLog.GetTitleForQuestID(id)
     if title and title ~= "" then return title end
-    if C_QuestLog.RequestLoadQuestByID then C_QuestLog.RequestLoadQuestByID(id) end
+    if C_QuestLog.RequestLoadQuestByID and not asked[id] then
+        asked[id] = true
+        C_QuestLog.RequestLoadQuestByID(id)
+    end
     return (ns.QUEST_NAMES and ns.QUEST_NAMES[id]) or (QUESTS[id] and QUESTS[id][1]) or ("#" .. id)
 end
 

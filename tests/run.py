@@ -64,6 +64,7 @@ CHECKS = {
                       r"^folk pins: [1-9]\d*$", r"^errors 0$"]),
     "search": (False, [r"^ventorm: Ciudad de Ventormenta", r"^villadorada: Villadorada \(Bosque de Elwynn\)$",
                        r"^minas: Minas de la Muerte", r"^herb search: Flor de paz$", r"^go: glided to Goldshire true$",
+                       r"^a herb of the data: nearest true, in Bosque de Elwynn; kinds looked up 1; titles asked for true, again 0$",
                        r"^accents: true$", r"^quest to pick up: found true, true, arrow true$", r"^quest by its english title: true$", r"^battleground: Garganta Grito de Guerra \(Campo de batalla\), map shown true$",
                        r"^dungeon: (Las )?Minas de la Muerte, map shown true, bosses [1-9]\d*$",
                        r"^rows: [1-9]\d*, name over what it is true$", r"^errors 0$"]),
@@ -179,9 +180,14 @@ def read(path):
     return Path(path).read_text(encoding="utf-8")
 
 
-def addon_files():
-    toc = read(ROOT / "Zmap.toc").splitlines()
-    return [line.strip().replace("\\", "/") for line in toc if line.strip().endswith(".lua")]
+def addon_files(locale):
+    """The TOC's files, those for another language's client left out ("file.lua [AllowLoadTextLocale deDE]")."""
+    files = []
+    for line in read(ROOT / "Zmap.toc").splitlines():
+        m = re.match(r"([^#\[]+\.lua)\s*(?:\[AllowLoadTextLocale (\w+)\])?\s*$", line)
+        if m and m[2] in (None, locale):
+            files.append(m[1].replace("\\", "/"))
+    return files
 
 
 def runtime(locale, out):
@@ -191,12 +197,12 @@ def runtime(locale, out):
     L.execute(read(TESTS / "stubs.lua"))
     ns = L.eval("{}")
     load = L.eval("function(src, name, ns) local f, e = loadstring(src, '@' .. name); if not f then error(e) end f('Zmap', ns) end")
-    for name in addon_files():
+    for name in addon_files(locale):
         load(read(ROOT / name), name, ns)
     L.globals().ZNS = ns
-    L.globals().FILES = L.table_from(addon_files())
+    L.globals().FILES = L.table_from(addon_files(locale))
     # (the code's own files: the data's are big and no scenario reads their text)
-    L.globals().SOURCES = L.table_from({name: read(ROOT / name) for name in addon_files() if not name.startswith("Data/")})
+    L.globals().SOURCES = L.table_from({name: read(ROOT / name) for name in addon_files(locale) if not name.startswith("Data/")})
     L.execute(read(TESTS / "helpers.lua"))
     return L
 
