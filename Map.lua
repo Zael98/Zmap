@@ -526,8 +526,9 @@ end
 
 -- Blizzard's own map (and its quest log). C_Map.OpenWorldMap, not ToggleWorldMap: called from an addon,
 -- ToggleWorldMap taints Blizzard's quest list, and clicking a quest there in combat is then blocked
--- (SetPassThroughButtons).
+-- (SetPassThroughButtons). The game refuses both to addons in combat: say so, and leave Zmap open.
 function Map.OpenBlizzard()
+    if InCombatLockdown() then return ns.Print(ERR_NOT_IN_COMBAT) end
     Map.Close()
     if C_Map.OpenWorldMap then
         C_Map.OpenWorldMap()

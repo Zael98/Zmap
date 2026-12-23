@@ -9,6 +9,10 @@ local during = STATE.bindings.M
 STATE.combat = false
 EVENT("PLAYER_REGEN_ENABLED")
 ZNS.Map.Open()
+STATE.combat = true
+ZNS.Map.OpenBlizzard()
+OUT(("blizzard map in combat: blocked %s, zmap shown %s, told %s"):format(tostring(STATE.blocked), tostring(ZmapFrame:IsShown()), tostring(LAST_PRINT():find(ERR_NOT_IN_COMBAT, 1, true) ~= nil)))
+STATE.combat = false
 ZNS.Map.OpenBlizzard()
 OUT(("blizzard map: shown %s, toggled %s, zmap shown %s"):format(tostring(STATE.blizzardMap), tostring(STATE.toggledWorldMap), tostring(ZmapFrame:IsShown())))
 STATE.blizzardMap = nil
