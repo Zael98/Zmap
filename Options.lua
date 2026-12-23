@@ -16,13 +16,18 @@ local LAYERS = {
     { "flights", "OPT_FLIGHTS", "TaxiNode_Neutral", atlas = true, group = "LAYER_GROUP_TRAVEL" },
     { "dungeons", "OPT_DUNGEONS", "Dungeon", atlas = true, group = "LAYER_GROUP_TRAVEL" },
     { "transports", "OPT_TRANSPORTS", I .. "INV_HordeZeppelinMount", group = "LAYER_GROUP_TRAVEL" },
-    { "quests", "OPT_QUESTS", "QuestTurnin", atlas = true, group = "LAYER_GROUP_QUESTS" },
     { "available", "OPT_AVAILABLE", "QuestNormal", atlas = true, group = "LAYER_GROUP_QUESTS" },
     { "trivial", "OPT_TRIVIAL", "TrivialQuests", atlas = true, group = "LAYER_GROUP_QUESTS" },
     { "repeatable", "OPT_REPEATABLE", "QuestDaily", atlas = true, group = "LAYER_GROUP_QUESTS" },
-    { "objectives", "OPT_OBJECTIVES", "WhiteCircle-RaidBlips", atlas = true, color = { 1, 0.35, 0.3 }, group = "LAYER_GROUP_QUESTS" },
-    { "trackedOnly", "OPT_TRACKED_ONLY", "Waypoint-MapPin-Tracked", atlas = true, group = "LAYER_GROUP_QUESTS" },
-    { "objectiveAreas", "OPT_OBJECTIVE_AREAS", "WhiteCircle-RaidBlips", atlas = true, color = { 1, 0.82, 0.1 }, group = "LAYER_GROUP_QUESTS" },
+    -- the quests you carry: their names say whose the marks are, the game's own or Zmap's data's, and each works by itself
+    -- (tip = what it does, under the mouse; choices = what each click steps through, named names .. choice; under = belongs
+    -- to the rows above it, offered while it changes something)
+    { "quests", "OPT_GAME_MARKS", "QuestTurnin", atlas = true, tip = "OPT_GAME_MARKS_TIP", group = "LAYER_GROUP_TRACKING" },
+    { "gameAreas", "OPT_GAME_AREAS", "Interface\\WorldMap\\UI-QuestBlob-Inside", tip = "OPT_GAME_AREAS_TIP", group = "LAYER_GROUP_TRACKING" },
+    { "gameTracks", "OPT_GAME_TRACKS", "UI-QuestPoi-QuestNumber-SuperTracked", atlas = true, choices = { "off", "click", "nearest", "zone" }, names = "GAME_TRACKS_", tip = "OPT_GAME_TRACKS_TIP", group = "LAYER_GROUP_TRACKING" },
+    { "dataMarks", "OPT_DATA_MARKS", "WhiteCircle-RaidBlips", atlas = true, color = { 0.5, 1, 0.4 }, choices = { "areas", "dots", "off" }, names = "DATA_MARKS_", tip = "OPT_DATA_MARKS_TIP", group = "LAYER_GROUP_TRACKING" },
+    { "dataGaps", "OPT_DATA_GAPS", "Quest-In-Progress-Icon-yellow", atlas = true, under = true, tip = "OPT_DATA_GAPS_TIP", group = "LAYER_GROUP_TRACKING" },
+    { "trackedOnly", "OPT_TRACKED_ONLY", "Waypoint-MapPin-Tracked", atlas = true, tip = "OPT_TRACKED_ONLY_TIP", group = "LAYER_GROUP_TRACKING" },
     { "townsfolk", "OPT_TOWNSFOLK", I .. "INV_Misc_Coin_01", types = true, group = "LAYER_GROUP_PEOPLE" },
     { "rares", "OPT_RARES", "VignetteKill", atlas = true, group = "LAYER_GROUP_PEOPLE" },
     { "rareAlert", "OPT_RARE_ALERT", "VignetteKillElite", atlas = true, group = "LAYER_GROUP_PEOPLE" },
@@ -35,6 +40,11 @@ local LAYERS = {
     { "minimapPins", "OPT_MINIMAP_PINS", I .. "INV_Letter_15", group = "LAYER_GROUP_MINIMAP" },
 }
 local UNEXPLORED = { "show", "dim", "hide", "mark" }
+
+-- "Only what Blizzard lacks" is offered with both kinds of marks on
+local function Matters()
+    return ns.Opt("quests") and ns.Opt("dataMarks") ~= "off"
+end
 
 -- herbs and ore are only offered to whom has Herbalism or Mining
 -- (and HandyNotes' layer to whom has HandyNotes)
@@ -76,10 +86,21 @@ local function AllNodesShown(kind)
 end
 
 local function Look(b, on, color)
+    on = on and on ~= "off"   -- (a layer with choices)
     b.icon:SetDesaturated(not on)
     b.icon:SetAlpha(on and 1 or 0.45)
     if color and on then b.icon:SetVertexColor(color[1], color[2], color[3]) else b.icon:SetVertexColor(1, 1, 1) end
     if on then b.text:SetTextColor(1, 1, 1) else b.text:SetTextColor(0.5, 0.5, 0.5) end
+end
+
+-- what a click makes of a layer's option: the other way round, or the next of its choices
+local function Turned(layer)
+    local now = ns.Opt(layer[1])
+    if not layer.choices then return not now end
+    for i, choice in ipairs(layer.choices) do
+        if choice == now then return layer.choices[i % #layer.choices + 1] end
+    end
+    return layer.choices[1]
 end
 
 -- each row as its option stands: on in full colour, off greyed
@@ -170,7 +191,7 @@ function Layout()
         for _, b in ipairs(rows) do b:Hide() end
     end
     for _, b in ipairs(side.rows) do
-        local shown = Offered(b.layer)
+        local shown = Offered(b.layer) and (not b.layer.under or Matters())
         b:SetShown(shown)
         if shown then
             local g = b.layer.group
@@ -186,7 +207,8 @@ function Layout()
                 h:Show()
                 y = y - HEAD - 2
             end
-            Put(b)
+            if b.layer.choices then b.text:SetText(L[b.layer[2]] .. ": " .. L[b.layer.names .. ns.Opt(b.layer[1])]) end
+            Put(b, b.layer.under and INDENT)
             if b.layer.types then
                 local open = ns.db.window.folkOpen
                 b.fold:SetTexture(open and "Interface\\Buttons\\UI-MinusButton-Up" or "Interface\\Buttons\\UI-PlusButton-Up")
@@ -264,6 +286,15 @@ local function CreateSide(frame)
         end
         local b = Row(list)
         b.layer = layer
+        if layer.tip then
+            b:SetScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetText(L[layer[2]], 1, 1, 1)
+                GameTooltip:AddLine(L[layer.tip], 1, 0.82, 0, true)
+                GameTooltip:Show()
+            end)
+            b:SetScript("OnLeave", GameTooltip_Hide)
+        end
         if layer.atlas then b.icon:SetAtlas(layer[3]) else b.icon:SetTexture(layer[3]) end
         b.text:SetText(L[layer[2]])
         if layer.types or layer.nodes then
@@ -283,7 +314,7 @@ local function CreateSide(frame)
             end)
         else
             b:SetScript("OnClick", function(self)
-                ns.SetOpt(layer[1], not ns.Opt(layer[1]))
+                ns.SetOpt(layer[1], Turned(layer))
                 Paint(self)
             end)
         end
@@ -513,7 +544,16 @@ local function Build()
     local GRID = 358   -- where the layers' grid starts (below its header)
     Header(content, L.OPT_SECTION_LAYERS, 16, -(GRID - 20))
     local layerChecks = {}
-    for i, layer in ipairs(LAYERS) do layerChecks[i] = Check(content, layer[1], L[layer[2]], 0, 0) end
+    for i, layer in ipairs(LAYERS) do
+        if layer.choices then
+            local names = {}
+            for k, choice in ipairs(layer.choices) do names[k] = L[layer.names .. choice] end
+            layerChecks[i] = Cycle(content, layer[1], L[layer[2]], layer.choices, names, 0, 0)
+            layerChecks[i]:SetSize(190, 22)   -- (a column of the grid)
+        else
+            layerChecks[i] = Check(content, layer[1], L[layer[2]], 0, 0, layer.tip and L[layer.tip])
+        end
+    end
 
     -- what comes after the grid, moved down as far as it reaches
     local after = CreateFrame("Frame", nil, content)

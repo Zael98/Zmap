@@ -148,6 +148,7 @@ function Pins.Layout()
             for _, pin in ipairs(p.active) do
                 if pin.u then Place(pin) end
             end
+            if p.OnLayout then p:OnLayout() end   -- (what else it draws that hangs on the zoom)
         end
     end
     Pins.LayoutLines()

@@ -79,6 +79,7 @@ Modules\Npcs.lua
 Modules\QuestMap.lua
 Modules\QuestGroup.lua
 Modules\QuestUnits.lua
+Modules\QuestLead.lua
 Modules\QuestPanel.lua
 Modules\Rares.lua
 Modules\Townsfolk.lua

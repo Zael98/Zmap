@@ -83,8 +83,23 @@ local function Show(u, v, atlas, texture, r, g, b, size, edge, mark)
     pin:SetPoint("CENTER", frame, "CENTER", x, y)
 end
 
+-- With "Blizzard: tracking" on: the quest the game leads you to. Its own arrow on the minimap leads to one that it
+-- places; to one it does not, a golden mark (at the edge while it is far), where the data has it nearest to you (looked
+-- for once a second).
+local goal = { age = 0 }
+local function Goal(elapsed)
+    local id = ns.Opt("gameTracks") ~= "off" and ns.QuestMap.Tracked()
+    if not id or ns.PlacesOf(id) then return end
+    goal.age = goal.age + elapsed
+    if goal.quest ~= id or goal.age >= REDRAW then
+        goal.quest, goal.age, goal.mark = id, 0, ns.QuestMap.Closest(id) or nil
+    end
+    return goal.mark
+end
+
 local function Update(elapsed)
-    if not ns.db or not ns.Opt("minimapPins") or not Minimap:IsVisible() then
+    local pins = ns.db and ns.Opt("minimapPins")   -- (without them the quest you are led to is still marked)
+    if not ns.db or not (pins or ns.Opt("gameTracks") ~= "off") or not Minimap:IsVisible() then
         if #used > 0 then Clear() end
         drawn.instance = nil
         return
@@ -102,8 +117,10 @@ local function Update(elapsed)
     local width = Minimap:GetWidth()
     facing = GetCVar and GetCVar("rotateMinimap") == "1" and GetPlayerFacing() or nil
     square = GetMinimapShape and GetMinimapShape() == "SQUARE"
-    local target = ns.Arrow.Target()
-    local quests = ns.Opt("minimapQuests") and (ns.Opt("available") or ns.Opt("objectives"))
+    local target = pins and ns.Arrow.Target()
+    local tracked = Goal(elapsed or REDRAW)
+    local fromData = ns.Opt("dataMarks") ~= "off"
+    local quests = pins and ns.Opt("minimapQuests") and (ns.Opt("available") or fromData)
     local givers, objectives, version
     if quests then
         givers, version = ns.QuestMap.In("givers", instance)
@@ -112,11 +129,12 @@ local function Update(elapsed)
     drawn.age = (drawn.age or 0) + (elapsed or REDRAW)
     if drawn.age < REDRAW and drawn.instance == instance and drawn.x == px and drawn.y == py and drawn.zoom == zoom
         and drawn.indoors == indoors and drawn.width == width and drawn.facing == facing and drawn.square == square
-        and drawn.target == target and drawn.version == version then
+        and drawn.target == target and drawn.tracked == tracked and drawn.version == version then
         return
     end
     drawn.age, drawn.instance, drawn.x, drawn.y, drawn.zoom, drawn.indoors = 0, instance, px, py, zoom, indoors
     drawn.width, drawn.facing, drawn.square, drawn.target, drawn.version = width, facing, square, target, version
+    drawn.tracked = tracked
 
     Clear()
     local yards = (indoors and INDOOR or OUTDOOR)[zoom] or OUTDOOR[0]
@@ -127,7 +145,10 @@ local function Update(elapsed)
     if target and target.instance == instance then
         Show(target.u, target.v, "Waypoint-MapPin-Tracked", nil, 1, 1, 1, 16, true)
     end
-    for _, p in pairs(ns.db.pins) do
+    if tracked and Geo.Instance(tracked.m) == instance then
+        Show(tracked.u, tracked.v, tracked.turnIn and "QuestTurnin" or "UI-QuestPoi-QuestNumber-SuperTracked", nil, 1, 1, 1, 16, true)
+    end
+    for _, p in pairs(pins and ns.db.pins or {}) do
         local u, v = Geo.ToWorld(p.m, p.x, p.y)
         if u and Geo.Instance(p.m) == instance then Show(u, v, "Waypoint-MapPin-Untracked", nil, 1, 0.82, 0, 14) end
     end
@@ -137,9 +158,9 @@ local function Update(elapsed)
             if not mark.trivial or trivial then Show(mark.u, mark.v, "QuestNormal", nil, 1, 1, 1, 14, nil, mark) end
         end
     end
-    if quests and ns.Opt("objectives") then
+    if quests and fromData then
         for _, mark in ipairs(objectives) do
-            if not ns.QuestMap.Shown(mark.quest) then   -- (only the tracked ones, when so chosen)
+            if not ns.QuestMap.Drawn(mark) then   -- (as on the map)
             elseif mark.turnIn then
                 Show(mark.u, mark.v, "QuestTurnin", nil, 1, 1, 1, 14, nil, mark)
             else
