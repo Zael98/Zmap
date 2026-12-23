@@ -299,6 +299,7 @@ local function ContextMenu(u, v)
         if mapID then root:CreateTitle(("%s  %s"):format(Geo.Name(mapID), ns.Coords(x, y))) end
         if mapID then
             root:CreateButton(L.MENU_PIN_HERE, function() ns.Waypoints.AddAt(u, v, { ask = true }) end)
+            if ns.Opt("gamePin") then root:CreateButton(L.MENU_GAME_PIN_HERE, function() ns.GamePin.PutAt(u, v) end) end
             root:CreateButton(L.MENU_GO_HERE, function() ns.Waypoints.AddAt(u, v, { navigate = true, temp = true }) end)
             root:CreateButton(L.MENU_LINK_HERE, function() ns.Waypoints.LinkAt(u, v) end)
         end

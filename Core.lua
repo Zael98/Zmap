@@ -104,6 +104,7 @@ ns.DEFAULTS = {
     fadeMoving = true,        -- the window fades while you move
     fadeAlpha = 0.55,
     -- layers
+    gamePin = true,           -- Blizzard's own map pin (pins: Zmap's)
     labels = true, levels = true, flights = true, dungeons = true, transports = true,
     quests = true, group = true, guild = true, pins = true, herbs = false, ore = false, fishPools = true, handynotes = true, townsfolk = true, rares = true,
     available = true, trivial = false, repeatable = false, trackedOnly = false, gameAreas = false, gameTracks = "off", dataMarks = "areas", dataGaps = false, minimapPins = true, harmonize = false, folkMine = true, rareAlert = true, caves = true,
