@@ -580,6 +580,19 @@ local reached = Offered(repQuest)
 C_Reputation = oldRep
 OUT(("quest rules: breadcrumb %s, with its quest carried %s; standing below %s, reached %s"):format(tostring(crumb),
     tostring(crumbCarried), tostring(below), tostring(reached)))
+-- low-level quests are the ones the game itself greys: at level 60 those more than 5 levels below yours
+STATE.trivialRange = 5
+EVENT("PLAYER_LEVEL_UP")
+ADVANCE(2)
+local low, counts = 0, 60
+for _, m in ipairs(ZNS.QuestMap.Givers()) do
+    local best = 0
+    for _, id in ipairs(m.quests) do best = math.max(best, ZNS.QUESTS[id][2]) end
+    if m.trivial then low = math.max(low, best) elseif best > 0 then counts = math.min(counts, best) end
+end
+local function Color(level) local r, g, b = ZNS.LevelColor(level) return ("%.1f %.1f %.1f"):format(r, g, b) end
+OUT(("low level at 60: up to %d, the rest from %d; colours 54 %s, 55 %s, 56 %s"):format(low, counts, Color(54), Color(55), Color(56)))
+STATE.trivialRange = nil
 -- a herbalism quest: offered only with Herbalism, so far in it; one Questie hides on the map is never offered; none
 -- is offered at every level for lack of a required level (its own level stands for it)
 local herbQuest, herbNeed

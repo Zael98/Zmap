@@ -135,10 +135,15 @@ function QM.Available(id, q, level, race, class)
     return true
 end
 
+-- how many levels below yours still count, as the game's own quest colours have it (GetQuestGreenRange is not in
+-- Forever's client)
+function ns.TrivialRange()
+    return UnitQuestTrivialLevelRange and UnitQuestTrivialLevelRange("player") or 8
+end
+
 -- too low to be worth it (grey in your quest log)
 local function Trivial(q, level)
-    local range = GetQuestGreenRange and GetQuestGreenRange() or 8
-    return q[2] > 0 and q[2] < level - range
+    return q[2] > 0 and q[2] < level - ns.TrivialRange()
 end
 
 -- the quest's name in your language when the game has it (it is asked for, for next time), else English
