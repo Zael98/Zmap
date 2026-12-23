@@ -450,7 +450,8 @@ def ids_of(group):
 
 def questie_blacklist():
     """The quests Questie never shows (duplicates, not in the game, GM island...), its list read as it reads it on
-    Forever: Era content. ({questID} left out, {questID} it only hides on the map: kept, they may be in your log)"""
+    Forever: Era content. ({questID} left out, {questID} it only hides on the map: kept, they may be in your log)
+    Those that wait for a later phase or for the Scourge Invasion are not among them."""
     from lupa import lua51
     zips = sorted((CACHE / "questie").glob("Questie-*.zip"))
     with zipfile.ZipFile(zips[-1]) as z:
@@ -458,9 +459,13 @@ def questie_blacklist():
     L = lua51.LuaRuntime(unpack_returned_tuples=True)
     L.execute("""
         local function Off() return false end
-        Questie = setmetatable({ IsForever = true }, { __index = function() return false end })
+        Questie = setmetatable({ IsForever = true, Debug = Off }, { __index = function() return false end })
         local expansions = { Era = 1, Tbc = 2, Wotlk = 3, Cata = 4, MoP = 5, Current = 1 }
-        local phases = setmetatable({ activePhases = {} }, { __index = function() return Off end })
+        local phases = setmetatable({
+            activePhases = {},
+            BlacklistForeverQuestsByPhase = function(listed) return listed end,
+            IsInvasionActiveForCurrentFlavor = function() return true end,
+        }, { __index = function() return Off end })
         local modules = { Expansions = expansions, ContentPhases = phases }
         QuestieLoader = {
             CreateModule = function(_, name) modules[name] = modules[name] or {} return modules[name] end,
