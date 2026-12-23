@@ -262,7 +262,8 @@ local function Draw()
         local u2, v2 = Geo.FromYards(leg.to.instance, leg.to.x, leg.to.y)
         if u1 and u2 and not JUMPS[leg.mode] then
             local done = i < route.step
-            lines:Add(u1, v1, u2, v2, c[1], c[2], c[3], done and 0.3 or 0.95, leg.mode == "walk" and 2 or 3)
+            local way = leg.mode ~= "walk" and ns.Sailings.Between(leg.from, leg.to)   -- (by sea, not over the land)
+            lines:AddPath(way or { u1, v1, u2, v2 }, c[1], c[2], c[3], done and 0.3 or 0.95, leg.mode == "walk" and 2 or 3)
         end
     end
 end

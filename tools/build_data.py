@@ -446,6 +446,24 @@ TRANSPORTS = {   # path: kind, faction, name (the key), the areas of its stops i
 }
 
 
+# The line drawn of each, dock to dock, as on the game's loading screens (Azeroth's map with the way dotted on it):
+# LoadingScreenTaxiSplines has the points in between, on that map (y up), for each leg of a path over the open sea; the
+# leg that leaves the path's piece i is leg i. A line back and forth is drawn in one direction, the first:
+BACK = {241, 301, 302}   # ... but these in the other: less of it is over the land
+# The points (u, v on 947) of the legs the table has none for, laid by hand clear of the coasts; the airships' go to
+# the isle, which is where ISLES puts it. Auberdine's boats leave together.
+AUBERDINE = ((0.176, 0.248), (0.202, 0.212), (0.286, 0.163), (0.335, 0.171))
+SEA_WAYS = {
+    (11167, 0): ((0.660, 0.398), (0.536, 0.301), (0.420, 0.212), *AUBERDINE[::-1]),
+    (11167, 1): (*AUBERDINE, (0.400, 0.225), (0.460, 0.325), (0.530, 0.405), (0.605, 0.443), (0.686, 0.459)),
+    (11616, 0): (*AUBERDINE, (0.385, 0.240), (0.425, 0.350), (0.500, 0.485), (0.605, 0.588)),
+    (11391, 0): ((0.420, 0.785), (0.560, 0.845), (0.680, 0.882), (0.765, 0.862), (0.835, 0.775), (0.880, 0.680)),
+    (11398, 0): ((0.645, 0.345), (0.565, 0.305), (0.507, 0.245)),
+    (11457, 0): ((0.270, 0.572), (0.345, 0.545), (0.405, 0.455), (0.440, 0.345), (0.465, 0.255)),
+}
+ALONG = 700   # yards between the points of a way along the coast (no loading screen: as the vessel sails it, smoothed)
+
+
 TRAM = (2173, 2175)   # the Deeprun Tram's doors (AreaTrigger): in Stormwind, in Ironforge
 # the same doors from inside the tram, a world of its own (369) with no map of it: to Stormwind (its end where the
 # Stormwind door lands you), to Ironforge
@@ -472,10 +490,51 @@ def build_tram():
             "names": names_by_locale("AreaTable", "AreaName_lang")[str(TRAM_AREA)]}
 
 
-def build_transports():
-    points = {}
+def along(points, every):
+    """The points of [(x, y)] at even distances (about `every`), without its ends."""
+    far = [0]
+    for p, q in zip(points, points[1:]):
+        far.append(far[-1] + math.dist(p, q))
+    n = max(1, round(far[-1] / every))
+    return [(np.interp(far[-1] * k / n, far, [p[0] for p in points]), np.interp(far[-1] * k / n, far, [p[1] for p in points]))
+            for k in range(1, n)]
+
+
+def build_sailings(pid, pieces, docks, splines, transforms):
+    """The line drawn of a transport: [(dock from, dock to, points in between: (u, v) on 947)] for each of its legs."""
+    def on_map(inst, x, y):
+        a, b, c, d = transforms[inst]
+        return a + b * y, c + d * x
+
+    def length(points):
+        return sum(math.dist(p, q) for p, q in zip(points, points[1:]))
+    piece = [next(i for i, (inst, pts) in enumerate(pieces) if inst == d[0] and d[1:] in pts) for d in docks]
+    n = len(docks)
+    legs = [(i, (i + 1) % n) for i in range(n)] if n > 2 else [(1, 0)] if pid in BACK else [(0, 1)]
+    out = []
+    for a, b in legs:
+        if piece[a] != piece[b]:
+            way = splines.get((pid, piece[a])) or SEA_WAYS.get((pid, piece[a]), ())
+            # (the table's own ends are the docks)
+            way = [p for p in way if all(math.dist(p, on_map(*docks[i])) > 0.012 for i in (a, b))]
+        else:
+            inst, pts = pieces[piece[a]]
+            i, j = pts.index(docks[a][1:]), pts.index(docks[b][1:])
+            there = pts[i:j + 1]
+            if n == 2:   # (there or back, whichever is shorter)
+                there = min(there, (pts[j:] + pts[:i + 1])[::-1], key=length)
+            way = [on_map(inst, x, y) for x, y in along(there, ALONG)]
+        out.append((a + 1, b + 1, way))
+    return out
+
+
+def build_transports(transforms):
+    points, splines = {}, {}
     for r in table("TaxiPathNode"):
         points.setdefault(r["PathID"], []).append(r)
+    for r in table("LoadingScreenTaxiSplines"):
+        pts = [(float(r[f"Locx_{i}"]), float(r[f"Locy_{i}"])) for i in range(10)]
+        splines[int(r["PathID"]), int(r["LegIndex"])] = [(x, 1 - y) for x, y in pts if x > 0 or y > 0]
     out = []
     areas = names_by_locale("AreaTable", "AreaName_lang")
     for pid, (kind, fac, name, ends) in sorted(TRANSPORTS.items()):
@@ -501,7 +560,8 @@ def build_transports():
         stops = [areas[str(e)] for e in ends]
         out.append({"kind": kind, "fac": fac, "name": name,
                     "names": {loc: " - ".join(a.get(loc) or a["enUS"] for a in stops) for loc in LOCALES},
-                    "pieces": [(inst, simplify(p, 25)) for inst, p in pieces], "docks": docks})
+                    "pieces": [(inst, simplify(p, 25)) for inst, p in pieces], "docks": docks,
+                    "sailings": build_sailings(pid, pieces, docks, splines, transforms)})
     return out
 
 
@@ -633,6 +693,14 @@ def write_places(transports, entrances, levels, tram):
                            for inst, pts in t["pieces"])
         docks = ", ".join(f"{{ {inst}, {num(round(x))}, {num(round(y))} }}" for inst, x, y in t["docks"])
         L.append(f'    {{ "{t["kind"]}", "{t["fac"]}", {lua_str(t["name"])}, {{ {pieces} }}, {{ {docks} }}, {loc_names(t["names"])} }},')
+    L.append("}")
+    L.append("")
+    L.append("-- the line drawn of each: [route] = { { dock it comes from, dock it goes to, { u1, v1, u2, v2, ... } }, ... } (points in")
+    L.append("--   between on Azeroth's map: over the open sea as on the game's loading screens, along a coast as it sails)")
+    L.append("ns.SAILINGS = {")
+    for t in transports:
+        legs = ", ".join("{ %d, %d, { %s } }" % (a, b, ", ".join(f"{u:.4f}, {v:.4f}" for u, v in way)) for a, b, way in t["sailings"])
+        L.append(f"    [{lua_str(t['name'])}] = {{ {legs} }},")
     L.append("}")
     L.append("")
     L.append("-- the Deeprun Tram: its doors in Stormwind and in Ironforge ({ instance, x, y }), the same doors from inside")
@@ -1006,7 +1074,7 @@ def main():
     nodes, paths = build_flights()
     print(f"flights: {len(nodes)} nodes, {len(paths)} paths")
     write_flights(nodes, paths)
-    transports = build_transports()
+    transports = build_transports(transforms)
     entrances, levels = build_dungeons()
     print(f"places: {len(transports)} transports, {len(entrances)} dungeon entrances, {len(levels)} dungeon levels")
     write_places(transports, entrances, levels, build_tram())
