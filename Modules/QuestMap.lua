@@ -96,6 +96,7 @@ end
 --   what else holds it back (Data/Quests.lua) }
 function QM.Available(id, q, level, race, class)
     if completed[id] or inLog[id] then return false end
+    if ns.QuestContent.Hides(id) then return false end       -- of a raid or an event that is not open yet
     if ns.char.notOffered and ns.char.notOffered[id] then return false end   -- (its giver did not offer it)
     if q[16] % 2 == 1 and not ns.Opt("repeatable") then return false end    -- repeatable: only when asked for
     if math.floor(q[16] / 2) % 2 == 1 then return false end   -- needs a specialization or a profession rank
@@ -788,7 +789,10 @@ end
 local function Offered(npc, questIDs)
     if not npc then return end
     local offered = {}
-    for _, id in ipairs(questIDs) do offered[id] = true end
+    for _, id in ipairs(questIDs) do
+        offered[id] = true
+        ns.QuestContent.Found(id)
+    end
     local level, race, class = UnitLevel("player") or 1, RaceBit(), ClassBit()
     local changed = false
     for id, q in pairs(QUESTS) do
@@ -853,7 +857,7 @@ ns.On("SKILL_LINES_CHANGED", later)
 ns.On("SPELLS_CHANGED", later)
 ns.On("ZMAP_OPTION", function(key)
     if key == "trivial" then givers:Update() end
-    if key == "repeatable" then
+    if key == "repeatable" or key == "questContent" then
         dirty = true
         givers:Update()
     end
