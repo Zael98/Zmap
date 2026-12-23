@@ -20,15 +20,27 @@ local function MyFaction()
     return f == "Alliance" and "A" or f == "Horde" and "H" or "N"
 end
 
+-- Nighthaven's two flights are the druids' alone, each faction's its own: one way, to Rut'theran Village and to Thunder
+-- Bluff. They are offered to every druid who asks: nothing to discover.
+local DRUIDS = { [62] = true, [63] = true }
+local function IsDruid() return select(2, UnitClass("player")) == "DRUID" end
+
+local function Mine(id) return NODES[id][4] == "N" or NODES[id][4] == MyFaction() end
+
 local function Usable(id)
-    local n = NODES[id]
-    return n ~= nil and (n[4] == "N" or n[4] == MyFaction())
+    return NODES[id] ~= nil and Mine(id) and (not DRUIDS[id] or IsDruid())
+end
+
+-- on the map: your faction's and the neutral ones; the other's and the druids', each with its own option
+local function Wanted(id)
+    return (Mine(id) or ns.Opt("otherFlights")) and (not DRUIDS[id] or ns.Opt("druidFlights"))
 end
 
 -- Which flight masters you know: the client's word when it marks some undiscovered; Forever's client marks
 -- none (a level 1 knew all of them), so then the ones seen on a flight master's map (each character's,
 -- learned there); before any, none.
 local function Known(id)
+    if DRUIDS[id] then return IsDruid() end
     if known then return known[id] ~= false end
     local learned = ns.char and ns.char.flights
     return learned ~= nil and learned[id] == true
@@ -135,7 +147,7 @@ function F.Nearest()
     if not px then return end
     local best, bd
     for id, n in pairs(NODES) do
-        if n[1] == instance and Usable(id) and Known(id) then
+        if n[1] == instance and Usable(id) and Known(id) and not DRUIDS[id] then
             local d = (n[2] - px) ^ 2 + (n[3] - py) ^ 2
             if not bd or d < bd then best, bd = id, d end
         end
@@ -161,11 +173,11 @@ function P:Refresh()
     self:ReleaseAll()
     ScanKnown()
     for id, n in pairs(NODES) do
-        if Usable(id) then
+        if Wanted(id) then
             local u, v = Where(id)
             local pin = self:Acquire()
             pin.id = id
-            if Known(id) then
+            if Known(id) or not Usable(id) then
                 pin.icon:SetAtlas(n[4] == "A" and "TaxiNode_Alliance" or n[4] == "H" and "TaxiNode_Horde" or "TaxiNode_Neutral")
             else
                 pin.icon:SetAtlas("TaxiNode_Undiscovered")
@@ -179,6 +191,19 @@ end
 function P:Tooltip(pin, tip)
     local id = pin.id
     tip:SetText(F.Name(id), 1, 1, 1)
+    -- (in red: why you can not use it)
+    if not Mine(id) then tip:AddLine(NODES[id][4] == "H" and L.ONLY_HORDE or L.ONLY_ALLIANCE, 1, 0.3, 0.25) end
+    if DRUIDS[id] then
+        local able = IsDruid()
+        tip:AddLine(L.ONLY_DRUIDS, able and 0.7 or 1, able and 0.7 or 0.3, able and 0.7 or 0.25)
+        for _, p in ipairs(Graph()[id] or {}) do
+            tip:AddLine(("%s: ~%s"):format(L.WAY_FLY:format(F.Name(id), F.Name(p[2])), ns.Duration(HopTime(p))), 1, 0.82, 0, true)
+        end
+    end
+    if DRUIDS[id] or not Usable(id) then
+        tip:AddLine(L.CTRL_NAVIGATE, 0.6, 0.6, 0.6)
+        return
+    end
     if not Known(id) then tip:AddLine(L.FLIGHT_UNKNOWN, 1, 0.4, 0.4) end
     local from = From()
     if from and from ~= id then
@@ -196,9 +221,12 @@ end
 
 function P:OnEnter(pin)
     route:Clear()
-    local from = From()
-    if not from or from == pin.id then return end
-    local _, hops = F.Route(from, pin.id)
+    local from, hops = From(), nil
+    if DRUIDS[pin.id] then
+        hops = Graph()[pin.id]   -- (where it goes: nothing flies there)
+    elseif from and from ~= pin.id then
+        hops = select(2, F.Route(from, pin.id))
+    end
     if not hops then return end
     for _, p in ipairs(hops) do
         local n = NODES[p[1]]
@@ -218,7 +246,7 @@ function P:OnClick(pin, button)
         local u, v = Where(pin.id)
         local mapID, x, y = Geo.ZoneAt(u, v)
         if mapID then ns.Waypoints.Add(mapID, x, y, F.Name(pin.id), { navigate = true, temp = true }) end
-    elseif button == "LeftButton" then
+    elseif button == "LeftButton" and Usable(pin.id) and not DRUIDS[pin.id] then
         origin = origin ~= pin.id and pin.id or nil
         P:Update()
     elseif button == "RightButton" then
@@ -228,6 +256,7 @@ function P:OnClick(pin, button)
 end
 
 ns.On("TAXI_NODE_STATUS_CHANGED", function() P:Update() end)
+ns.On("ZMAP_OPTION", function(key) if key == "otherFlights" or key == "druidFlights" then P:Update() end end)
 ns.On("ZMAP_HIDE", function() route:Clear() end)
 
 --------------------------------------------------------------------------------------------------------------

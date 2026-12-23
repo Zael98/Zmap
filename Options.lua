@@ -9,15 +9,28 @@ local I = "Interface\\Icons\\"
 local LAYERS = {
     { "labels", "OPT_LABELS", I .. "INV_Misc_Note_01", group = "LAYER_GROUP_MAP" },
     { "levels", "OPT_LEVELS", I .. "INV_Misc_Bone_Skull_01", group = "LAYER_GROUP_MAP" },
+    { "dungeons", "OPT_DUNGEONS", "Dungeon", atlas = true, group = "LAYER_GROUP_MAP" },
     { "minimap", "OPT_MINIMAP", I .. "INV_Misc_Spyglass_02", group = "LAYER_GROUP_MAP" },
     { "caves", "OPT_CAVES", I .. "Trade_Mining", group = "LAYER_GROUP_MAP" },
     { "harmonize", "OPT_HARMONIZE", I .. "INV_Misc_Map_01", group = "LAYER_GROUP_MAP" },
     -- (tip = what it does, under the mouse)
-    { "gamePin", "OPT_GAME_PIN", "Waypoint-MapPin-Untracked", atlas = true, tip = "OPT_GAME_PIN_TIP", group = "LAYER_GROUP_TRAVEL" },
-    { "pins", "OPT_PINS", "Waypoint-MapPin-Untracked", atlas = true, tip = "OPT_PINS_TIP", group = "LAYER_GROUP_TRAVEL" },
-    { "flights", "OPT_FLIGHTS", "TaxiNode_Neutral", atlas = true, group = "LAYER_GROUP_TRAVEL" },
-    { "dungeons", "OPT_DUNGEONS", "Dungeon", atlas = true, group = "LAYER_GROUP_TRAVEL" },
-    { "transports", "OPT_TRANSPORTS", I .. "INV_HordeZeppelinMount", group = "LAYER_GROUP_TRAVEL" },
+    { "gamePin", "OPT_GAME_PIN", "Waypoint-MapPin-Untracked", atlas = true, tip = "OPT_GAME_PIN_TIP", group = "LAYER_GROUP_PINS" },
+    { "pins", "OPT_PINS", "Waypoint-MapPin-Untracked", atlas = true, tip = "OPT_PINS_TIP", group = "LAYER_GROUP_PINS" },
+    { "minimapPins", "OPT_MINIMAP_PINS", I .. "INV_Letter_15", group = "LAYER_GROUP_PINS" },
+    { "handynotes", "OPT_HANDYNOTES", I .. "INV_Misc_Note_02", addon = "HandyNotes", group = "LAYER_GROUP_PINS" },
+    -- (whom you can fly with: under = the ones not everyone can use)
+    { "flights", "OPT_FLIGHTS", "TaxiNode_Neutral", atlas = true, tip = "OPT_FLIGHTS_TIP", group = "LAYER_GROUP_FLIGHTS" },
+    { "druidFlights", "OPT_DRUID_FLIGHTS", I .. "Spell_Arcane_TeleportMoonglade", under = true, tip = "OPT_DRUID_FLIGHTS_TIP", group = "LAYER_GROUP_FLIGHTS" },
+    { "otherFlights", "OPT_OTHER_FLIGHTS", "TaxiNode_Undiscovered", atlas = true, under = true, tip = "OPT_OTHER_FLIGHTS_TIP", group = "LAYER_GROUP_FLIGHTS" },
+    { "boats", "OPT_BOATS", I .. "INV_AllianceShipMount", group = "LAYER_GROUP_TRANSPORT" },
+    { "zeppelins", "OPT_ZEPPELINS", I .. "INV_HordeZeppelinMount", group = "LAYER_GROUP_TRANSPORT" },
+    { "airships", "OPT_AIRSHIPS", I .. "INV_AllianceShipMount", group = "LAYER_GROUP_TRANSPORT" },
+    { "tram", "OPT_TRAM", I .. "Trade_Engineering", group = "LAYER_GROUP_TRANSPORT" },
+    { "portals", "OPT_PORTALS", I .. "Spell_Arcane_PortalDarnassus", group = "LAYER_GROUP_TRANSPORT" },
+    { "racePortal", "OPT_RACE_PORTAL", I .. "Spell_Arcane_PortalStormWind", under = true, tip = "OPT_RACE_PORTAL_TIP", group = "LAYER_GROUP_TRANSPORT" },
+    { "alliance", "OPT_ALLIANCE", I .. "INV_BannerPVP_02", tip = "OPT_SIDES_TIP", group = "LAYER_GROUP_SIDES" },
+    { "horde", "OPT_HORDE", I .. "INV_BannerPVP_01", tip = "OPT_SIDES_TIP", group = "LAYER_GROUP_SIDES" },
+    { "neutral", "OPT_NEUTRAL", I .. "INV_Misc_Coin_02", tip = "OPT_SIDES_TIP", group = "LAYER_GROUP_SIDES" },
     { "available", "OPT_AVAILABLE", "QuestNormal", atlas = true, group = "LAYER_GROUP_QUESTS" },
     { "trivial", "OPT_TRIVIAL", "TrivialQuests", atlas = true, group = "LAYER_GROUP_QUESTS" },
     { "repeatable", "OPT_REPEATABLE", "QuestDaily", atlas = true, group = "LAYER_GROUP_QUESTS" },
@@ -38,15 +51,17 @@ local LAYERS = {
     { "herbs", "OPT_HERBS", I .. "INV_Misc_Herb_01", needs = "herb", nodes = "herb", group = "LAYER_GROUP_GATHER" },
     { "ore", "OPT_ORE", I .. "INV_Ore_Copper_01", needs = "ore", nodes = "ore", group = "LAYER_GROUP_GATHER" },
     { "fishPools", "OPT_FISH_POOLS", I .. "Trade_Fishing", needs = "fish", group = "LAYER_GROUP_GATHER" },
-    { "handynotes", "OPT_HANDYNOTES", I .. "INV_Misc_Note_02", addon = "HandyNotes", group = "LAYER_GROUP_TRAVEL" },
-    { "minimapPins", "OPT_MINIMAP_PINS", I .. "INV_Letter_15", group = "LAYER_GROUP_MINIMAP" },
 }
 local UNEXPLORED = { "show", "dim", "hide", "mark" }
 
--- "Only what Blizzard lacks" is offered with both kinds of marks on
-local function Matters()
-    return ns.Opt("quests") and ns.Opt("dataMarks") ~= "off"
-end
+-- a row under another is offered while it changes something: "Only what Blizzard lacks" with both kinds of marks on, the
+-- flight masters and the portal not everyone can use with the rest of theirs
+local MATTERS = {
+    dataGaps = function() return ns.Opt("quests") and ns.Opt("dataMarks") ~= "off" end,
+    druidFlights = function() return ns.Opt("flights") end,
+    otherFlights = function() return ns.Opt("flights") end,
+    racePortal = function() return ns.Opt("portals") and ns.Opt("alliance") end,
+}
 
 -- herbs and ore are only offered to whom has Herbalism or Mining
 -- (and HandyNotes' layer to whom has HandyNotes)
@@ -193,7 +208,7 @@ function Layout()
         for _, b in ipairs(rows) do b:Hide() end
     end
     for _, b in ipairs(side.rows) do
-        local shown = Offered(b.layer) and (not b.layer.under or Matters())
+        local shown = Offered(b.layer) and (not b.layer.under or MATTERS[b.layer[1]]())
         b:SetShown(shown)
         if shown then
             local g = b.layer.group
