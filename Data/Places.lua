@@ -22,6 +22,23 @@ ns.TRANSPORTS = {
     { "boat", "A", "Stormwind Harbor - Auberdine", { { 1, { 7058, 1488, 6993, 1253, 6871, 1083, 6672, 943, 6548, 942, 6448, 1023, 6405, 1116, 6397, 1272, 6485, 1814 } }, { 0, { -8951, 1780, -8948, 1564, -8883, 1423, -8794, 1343, -8711, 1328, -8612, 1373, -8444, 1724 } } }, { { 1, 6548, 942 }, { 0, -8654, 1344 } }, { "Stormwind Harbor - Auberdine", "Puerto de Ventormenta - Auberdine", "Puerto de Ventormenta - Auberdine", "Hafen von Stormwind - Auberdine", "Port de Hurlevent - Auberdine", "Porto de Ventobravo - Auberdine", nil, "Порт Штормграда - Аубердин", "스톰윈드 항구 - 아우버다인", "暴风城港口 - 奥伯丁", "暴風港 - 奧伯丁" } },
 }
 
+-- the line drawn of each: [route] = { { dock it comes from, dock it goes to, { u1, v1, u2, v2, ... } }, ... } (points in
+--   between on Azeroth's map: over the open sea as on the game's loading screens, along a coast as it sails)
+ns.SAILINGS = {
+    ["Booty Bay - Ratchet"] = { { 2, 1, { 0.6790, 0.7762, 0.5256, 0.7485 } } },
+    ["Grom'gol - Orgrimmar"] = { { 1, 2, { 0.5714, 0.6158, 0.4392, 0.5762 } } },
+    ["Menethil Harbor - Theramore"] = { { 1, 2, { 0.6931, 0.4594, 0.6102, 0.5188, 0.5467, 0.6000, 0.4550, 0.6178, 0.3686, 0.5960 } } },
+    ["Rut'theran Village - Auberdine"] = { { 1, 2, { 0.1775, 0.2310, 0.1803, 0.2551 } } },
+    ["Undercity - Grom'gol"] = { { 2, 1, { 0.7795, 0.2931, 0.7407, 0.3683, 0.6931, 0.4752, 0.6631, 0.6059, 0.6755, 0.7149 } } },
+    ["Orgrimmar - Undercity"] = { { 2, 1, { 0.7196, 0.2257, 0.6808, 0.2020, 0.6226, 0.2139, 0.5238, 0.3188, 0.4586, 0.3802, 0.3668, 0.4356 } } },
+    ["Feathermoon Stronghold - Feralas"] = { { 1, 2, {  } } },
+    ["Menethil Harbor - Southshore - Auberdine"] = { { 1, 2, { 0.7365, 0.4428, 0.7441, 0.4241, 0.7524, 0.4074, 0.7508, 0.3859 } }, { 2, 3, { 0.6600, 0.3980, 0.5360, 0.3010, 0.4200, 0.2120, 0.3350, 0.1710, 0.2860, 0.1630, 0.2020, 0.2120, 0.1760, 0.2480 } }, { 3, 1, { 0.1760, 0.2480, 0.2020, 0.2120, 0.2860, 0.1630, 0.3350, 0.1710, 0.4000, 0.2250, 0.4600, 0.3250, 0.5300, 0.4050, 0.6050, 0.4430, 0.6860, 0.4590 } } },
+    ["Steamwheedle Port - Powderfuse Port"] = { { 1, 2, { 0.4200, 0.7850, 0.5600, 0.8450, 0.6800, 0.8820, 0.7650, 0.8620, 0.8350, 0.7750, 0.8800, 0.6800 } } },
+    ["Dalaran - Valanaar Skydocks"] = { { 1, 2, { 0.6450, 0.3450, 0.5650, 0.3050, 0.5070, 0.2450 } } },
+    ["Mulgore - Valanaar Skydocks"] = { { 1, 2, { 0.2700, 0.5720, 0.3450, 0.5450, 0.4050, 0.4550, 0.4400, 0.3450, 0.4650, 0.2550 } } },
+    ["Stormwind Harbor - Auberdine"] = { { 1, 2, { 0.1760, 0.2480, 0.2020, 0.2120, 0.2860, 0.1630, 0.3350, 0.1710, 0.3850, 0.2400, 0.4250, 0.3500, 0.5000, 0.4850, 0.6050, 0.5880 } } },
+}
+
 -- the Deeprun Tram: its doors in Stormwind and in Ironforge ({ instance, x, y }), the same doors from inside
 -- it (a world of its own with no map of it) and its name
 ns.TRAM = { { 0, -8346, 514 }, { 0, -4840, -1330 }, inside = { { 369, 80, 2491 }, { 369, 76, 11 } }, names = { "Deeprun Tram", "Tranvía Subterráneo", "Tranvía Subterráneo", "Die Tiefenbahn", "Tram des profondeurs", "Metrô Correfundo", nil, "Подземный поезд", "깊은굴 지하철", "矿道地铁", "礦道地鐵" } }
