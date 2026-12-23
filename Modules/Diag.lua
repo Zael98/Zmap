@@ -106,6 +106,10 @@ local function Report()
         for _ in pairs(ns.BlizzardQuestPins or {}) do c = c + 1 end
         return c
     end)
+    Line("blizzard quest areas", function()
+        local placed, shaped = ns.CountAreas()
+        return placed and ("%d of the %d quests it places have one"):format(shaped, placed) or "map closed, or no such frame"
+    end)
     Line("npc names learned", function()
         local learned, total = 0, 0
         for _ in pairs(ns.NPCS or {}) do total = total + 1 end

@@ -125,6 +125,20 @@ local function Tags(id, info)
     return name and (" |cff9fd0ff(" .. name .. ")|r") or ""
 end
 
+-- a quest of your log for the map: its level (nil: not known), and its line as the log shows it; both with their colour
+local function InfoOf(id)
+    local index = C_QuestLog.GetLogIndexForQuestID and C_QuestLog.GetLogIndexForQuestID(id)
+    return index and C_QuestLog.GetInfo(index)
+end
+function QP.Level(id)
+    local info = InfoOf(id)
+    return LevelOf(id, info), Difficulty(id, info)
+end
+function QP.Line(id)
+    local info = InfoOf(id)
+    return Level(id, info) .. ns.QuestMap.Title(id) .. Tags(id, info), Difficulty(id, info)
+end
+
 -- who of your group has it too
 local function Mates(id)
     local n = ns.QuestGroup and #ns.QuestGroup.For(id) or 0
@@ -709,8 +723,6 @@ ns.On("ZMAP_OPTION", function(key)
         ns.Fire("ZMAP_PANELS")
     elseif key == "questAlpha" then
         Place()
-    elseif key == "gameQuests" then
-        Paint()
     end
 end)
 -- (the layers panel opened or folded: on the left side, the log moves beside it)
@@ -750,9 +762,21 @@ function QP.Search(text)
     Paint()
 end
 
+-- Tracks a quest. The game tracks 25 at most and does nothing, without a word, when there are as many: then its own
+-- message about it, and false.
+function QP.Watch(id)
+    local max = Constants and Constants.QuestWatchConsts and Constants.QuestWatchConsts.MAX_QUEST_WATCHES
+    if max and C_QuestLog.GetNumQuestWatches and C_QuestLog.GetNumQuestWatches() >= max then
+        UIErrorsFrame:AddMessage(G("OBJECTIVES_WATCH_TOO_MANY", ""), 1, 0.1, 0.1)
+        return false
+    end
+    C_QuestLog.AddQuestWatch(id)
+    return true
+end
+
 function QP.ToggleWatch(id)
     if not id then return end
-    if C_QuestLog.GetQuestWatchType(id) ~= nil then C_QuestLog.RemoveQuestWatch(id) else C_QuestLog.AddQuestWatch(id) end
+    if C_QuestLog.GetQuestWatchType(id) ~= nil then C_QuestLog.RemoveQuestWatch(id) else QP.Watch(id) end
     Paint()
 end
 
@@ -760,7 +784,8 @@ end
 function QP.WatchAll(quests, on)
     for _, id in ipairs(quests or {}) do
         local watched = C_QuestLog.GetQuestWatchType(id) ~= nil
-        if on and not watched then C_QuestLog.AddQuestWatch(id) elseif not on and watched then C_QuestLog.RemoveQuestWatch(id) end
+        if on and not watched and not QP.Watch(id) then break end
+        if not on and watched then C_QuestLog.RemoveQuestWatch(id) end
     end
     Paint()
 end

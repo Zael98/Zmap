@@ -47,8 +47,9 @@ end
 function Untracked()
     wipe(untracked)
     if not C_QuestLog.GetQuestWatchType then return end
+    local leads = QM.Tracked()   -- (shown too, tracked or not)
     for _, id in ipairs(logList) do
-        if C_QuestLog.GetQuestWatchType(id) == nil then untracked[id] = true end
+        if id ~= leads and C_QuestLog.GetQuestWatchType(id) == nil then untracked[id] = true end
     end
 end
 
@@ -58,41 +59,21 @@ function QM.Shown(id)
     return not (untracked[id] and ns.Opt("trackedOnly"))
 end
 
--- With "Blizzard's quest locations", the quest the game tracks (super-tracked): its arrow on the minimap and its marker
--- in the world lead there
-function QM.Tracked()
-    local id = ns.Opt("gameQuests") and C_SuperTrack and C_SuperTrack.GetSuperTrackedQuestID and C_SuperTrack.GetSuperTrackedQuestID()
-    return id and id ~= 0 and id or nil
+-- Whether a mark of the data is left to the game's ("Blizzard: quest marks"): who takes a quest that is done, when the
+-- game places it, and with "Only what Blizzard lacks" what is in a zone where the game marks the quest.
+function QM.Left(mark)
+    if ns.Opt("dataMarks") == "off" then return ns.PlacesOf(mark.quest) ~= nil end
+    if not ns.Opt("quests") then return false end
+    if mark.turnIn then return ns.PlacesOf(mark.quest) ~= nil end
+    return ns.Opt("dataGaps") and ns.PlacedIn(mark.quest, mark.m)
 end
+function QM.Drawn(mark) return QM.Shown(mark.quest) and not QM.Left(mark) end
 
--- A click on a quest's mark: its details in Zmap's quest log. With "Blizzard's quest locations" the game tracks it too,
--- as with a click on Blizzard's map; a second click stops that.
--- (AddQuestWatch has Blizzard's objective tracker answer inside the call, as Zmap's code: in a fight its redraw would be
--- refused what it reads, so that waits for the end of it. The game hears of the quest to lead to on its own time.)
-local toWatch
-function QM.Click(id)
-    if ns.Opt("gameQuests") and C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then
-        if QM.Tracked() == id and ns.QuestPanel.Details() == id then
-            C_SuperTrack.SetSuperTrackedQuestID(0)
-            ns.QuestPanel.Show(nil)
-            return
-        end
-        toWatch = nil
-        if C_QuestLog.GetQuestWatchType(id) == nil then
-            if InCombatLockdown() then toWatch = id else C_QuestLog.AddQuestWatch(id) end
-        end
-        C_SuperTrack.SetSuperTrackedQuestID(id)
-    end
-    ns.QuestPanel.Show(id)
+-- the game's places of a quest, when the map leaves marks of the data to them: "Go there" and the search lead there
+-- too, and not to those left out
+function QM.ByGame(id)
+    if ns.Opt("dataMarks") == "off" or (ns.Opt("dataGaps") and ns.Opt("quests")) then return ns.PlacesOf(id) end
 end
-ns.On("PLAYER_REGEN_ENABLED", function()
-    if toWatch and C_QuestLog.GetLogIndexForQuestID(toWatch) then C_QuestLog.AddQuestWatch(toWatch) end
-    toWatch = nil
-end)
-
--- whether the data's marks of a quest are drawn on the map: with "Blizzard's quest locations", not when the game
--- places it itself (Quests.lua)
-local function FromData(id) return QM.Shown(id) and not ns.GamePlaces(id) end
 
 local function Has(mask, bit) return mask == 0 or math.floor(mask / bit) % 2 == 1 end
 
@@ -253,6 +234,42 @@ local function DoneParts(id, q)
     return doneNpc, doneObj
 end
 
+-- the marks of one quest of your log: its objectives, or who takes it once done
+local function QuestMarks(id, q, done, color, doneNpc, doneObj, out)
+    local N = ns.Npcs
+    if done then
+        for _, npc in ipairs(OurNpcs(q[8])) do Marks(NpcPlaces(q, npc), { quest = id, npc = npc, turnIn = true }, 6, out) end
+        for _, obj in ipairs(q[9]) do Marks(N.ObjectPlaces(obj), { quest = id, object = obj, turnIn = true }, 6, out) end
+        return
+    end
+    local before = #out
+    for _, npc in ipairs(q[10]) do
+        if not doneNpc[npc] then Marks(NpcPlaces(q, npc, true), { quest = id, npc = npc, color = color }, MAX_PER_QUEST, out) end
+    end
+    for _, obj in ipairs(q[11]) do
+        if not doneObj[obj] then Marks(N.ObjectSpawns(obj), { quest = id, object = obj, color = color }, MAX_PER_QUEST, out) end
+    end
+    -- what it asks for that is bought, and where to get to
+    for _, npc in ipairs(q[17] or {}) do Marks(N.Places(npc), { quest = id, npc = npc, color = color, buy = true }, 4, out) end
+    local places = {}
+    for k = 1, #(q[18] or {}) - 1, 2 do
+        local coords = q[18][k + 1]
+        for j = 1, #coords - 1, 2 do places[#places + 1] = { q[18][k], coords[j] / 1000, coords[j + 1] / 1000 } end
+    end
+    Marks(places, { quest = id, color = color, reach = true }, 6, out)
+    for k = #out, before + MAX_PER_QUEST + 1, -1 do out[k] = nil end
+end
+
+-- the same as the quest stands now, without working out all the others (QuestLead.lua)
+function QM.Spots(id)
+    local q, out = QUESTS[id], {}
+    if q then
+        local doneNpc, doneObj = DoneParts(id, q)
+        QuestMarks(id, q, C_QuestLog.IsComplete(id), COLORS[1], doneNpc or {}, doneObj or {}, out)
+    end
+    return out
+end
+
 local function Build()
     Scan()
     dirty = false
@@ -318,37 +335,7 @@ local function Build()
     for i, id in ipairs(logList) do
         local q = QUESTS[id]
         if q then
-            local color = COLORS[(i - 1) % #COLORS + 1]
-            if finished[id] then
-                if not (ns.BlizzardQuestPins and ns.BlizzardQuestPins[id]) then
-                    for _, npc in ipairs(OurNpcs(q[8])) do Marks(NpcPlaces(q, npc), { quest = id, npc = npc, turnIn = true }, 6, objectiveMarks) end
-                    for _, obj in ipairs(q[9]) do Marks(N.ObjectPlaces(obj), { quest = id, object = obj, turnIn = true }, 6, objectiveMarks) end
-                end
-            else
-                local before = #objectiveMarks
-                local doneNpc, doneObj = doneParts[id][1], doneParts[id][2]
-                for _, npc in ipairs(q[10]) do
-                    if not doneNpc[npc] then
-                        Marks(NpcPlaces(q, npc, true), { quest = id, npc = npc, color = color }, MAX_PER_QUEST, objectiveMarks)
-                    end
-                end
-                for _, obj in ipairs(q[11]) do
-                    if not doneObj[obj] then
-                        Marks(N.ObjectSpawns(obj), { quest = id, object = obj, color = color }, MAX_PER_QUEST, objectiveMarks)
-                    end
-                end
-                -- what it asks for that is bought, and where to get to
-                for _, npc in ipairs(q[17] or {}) do
-                    Marks(N.Places(npc), { quest = id, npc = npc, color = color, buy = true }, 4, objectiveMarks)
-                end
-                local places = {}
-                for k = 1, #(q[18] or {}) - 1, 2 do
-                    local coords = q[18][k + 1]
-                    for j = 1, #coords - 1, 2 do places[#places + 1] = { q[18][k], coords[j] / 1000, coords[j + 1] / 1000 } end
-                end
-                Marks(places, { quest = id, color = color, reach = true }, 6, objectiveMarks)
-                for k = #objectiveMarks, before + MAX_PER_QUEST + 1, -1 do objectiveMarks[k] = nil end
-            end
+            QuestMarks(id, q, finished[id], COLORS[(i - 1) % #COLORS + 1], doneParts[id][1], doneParts[id][2], objectiveMarks)
         end
     end
 end
@@ -426,13 +413,13 @@ end
 function QM.Next(id)
     local u, v = Geo.UnitPosition("player")
     local done, best, bd = QM.IsFinished(id), nil, nil
-    for _, p in ipairs(ns.GamePlaces(id) or {}) do   -- (with "Blizzard's quest locations": the game's, when it has any)
+    local game = QM.ByGame(id)
+    for _, p in ipairs(game or {}) do
         local d = u and (p.u - u) ^ 2 + (p.v - v) ^ 2 or 0
         if not bd or d < bd then best, bd = { u = p.u, v = p.v, m = p.m, x = p.x, y = p.y, quest = id, reach = true }, d end
     end
-    if best then return best end
     for _, m in ipairs(QM.Objectives()) do
-        if m.quest == id and (m.turnIn == true) == done then
+        if m.quest == id and (m.turnIn == true) == done and not (game and QM.Left(m)) then
             local d = u and (m.u - u) ^ 2 + (m.v - v) ^ 2 or 0
             if not bd or d < bd then best, bd = m, d end
         end
@@ -497,7 +484,7 @@ function QM.Highlight(id)
     if highlight == id then return end
     highlight = id
     if QM.objectivesLayer then QM.objectivesLayer:Update() end
-    ns.QuestAreas()
+    ns.QuestPointed()
 end
 function QM.Highlighted() return highlight end
 
@@ -722,21 +709,33 @@ function QM.AreasShown()
 end
 
 local BUY_ICON = "Interface\\Icons\\INV_Misc_Coin_01"
-local objectives = ns.Pins.New("objectives", { level = 47, size = 14, option = "objectives", minZoom = 3, cull = true })
+-- "Zmap: objectives", as areas (each group of its mobs and objects outlined, with a mark in its middle) or as dots (one
+-- for each of them); with both, who takes a quest that is done, what is bought and where to get to.
+local objectives = ns.Pins.New("objectives", { level = 47, size = 14, minZoom = 3, cull = true })
 QM.objectivesLayer = objectives
+function objectives:Shown()
+    return ns.Opt("dataMarks") ~= "off" and ns.Map.Zoom() >= self.minZoom
+end
+-- (up to 1.7.13: "objectives" showed them, "objectiveAreas" as areas or as dots)
+ns.On("ZMAP_DB", function()
+    local o = ns.db.opt
+    if o.objectives == nil and o.objectiveAreas == nil then return end
+    o.dataMarks = o.objectives == false and "off" or o.objectiveAreas == false and "dots" or "areas"
+    o.objectives, o.objectiveAreas = nil, nil
+end)
 local DIM = 0.25   -- (the other quests, while one stands out)
 
 function objectives:Refresh()
     self:ReleaseAll()
     ClearAreas()
     local u0, v0, u1, v1 = ns.Pins.ViewBox()
-    local areas = ns.Opt("objectiveAreas")
+    local areas = ns.Opt("dataMarks") == "areas"
     local hi = highlight
     local function Fade(quest) return hi and quest ~= hi and DIM or 1 end
     local function Grow(quest) return hi and quest == hi and 1.4 or 1 end
     if areas then
         for _, a in ipairs(QM.Areas()) do
-            if FromData(a.mark.quest) and a.u1 > u0 and a.u0 < u1 and a.v1 > v0 and a.v0 < v1 then
+            if a.u1 > u0 and a.u0 < u1 and a.v1 > v0 and a.v0 < v1 and QM.Drawn(a.mark) then
                 DrawArea(a, Fade(a.mark.quest))
                 local pin = self:Acquire()
                 pin.icon:SetAtlas("WhiteCircle-RaidBlips")
@@ -748,7 +747,7 @@ function objectives:Refresh()
         end
     end
     for _, mark in ipairs(QM.Objectives()) do
-        if InBox(mark, u0, v0, u1, v1) and FromData(mark.quest) and not (areas and not (mark.turnIn or mark.buy or mark.reach)) then
+        if InBox(mark, u0, v0, u1, v1) and (not areas or mark.turnIn or mark.buy or mark.reach) and QM.Drawn(mark) then
             local pin = self:Acquire()
             local grow = Grow(mark.quest)
             pin:SetAlpha(Fade(mark.quest))
@@ -796,7 +795,7 @@ function objectives:Tooltip(pin, tip)
     else
         tip:AddLine(L.QUEST_SHIFT_DETAILS, 0.6, 0.6, 0.6)
     end
-    tip:AddLine(ns.Opt("gameQuests") and L.QUEST_HINT_TRACK or L.QUEST_HINT, 0.6, 0.6, 0.6)
+    tip:AddLine(ns.Opt("gameTracks") ~= "off" and L.QUEST_HINT_TRACK or L.QUEST_HINT, 0.6, 0.6, 0.6)
 end
 
 -- a quest of your log: its details in Zmap's quest log (QM.Click); with Ctrl, the arrow there
@@ -892,13 +891,19 @@ ns.On("ZMAP_OPTION", function(key)
         dirty = true
         givers:Update()
     end
-    if key == "objectiveAreas" or key == "trackedOnly" or key == "gameQuests" or key == "quests" then objectives:Update() end
+    if key == "dataMarks" or key == "dataGaps" or key == "trackedOnly" or key == "quests" then
+        objectives:Update()
+    end
 end)
--- (the game learned where a quest is: with "Blizzard's quest locations" the data's marks of it go)
-ns.On("QUEST_POI_UPDATE", ns.Debounce(0.5, function() if ns.Opt("gameQuests") then objectives:Update() end end))
+ns.On("QUEST_POI_UPDATE", ns.Debounce(0.5, function() objectives:Update() end))   -- (the game learned where a quest is)
 ns.On("ZMAP_SHOW", function() dirty = true end)
 -- tracking a quest or not: only what is shown changes
-ns.On("QUEST_WATCH_UPDATE", ns.Debounce(0.2, function()
+local tracking = ns.Debounce(0.2, function()
     Untracked()
-    if ns.Opt("trackedOnly") then objectives:Update() end
-end))
+    if not ns.Opt("trackedOnly") then return end
+    objectives:Update()
+    ns.Fire("ZMAP_TRACKING")   -- (the game's marks and areas: Quests.lua)
+end)
+ns.On("QUEST_WATCH_UPDATE", tracking)
+ns.On("QUEST_WATCH_LIST_CHANGED", tracking)
+ns.On("SUPER_TRACKING_CHANGED", tracking)

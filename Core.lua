@@ -106,7 +106,7 @@ ns.DEFAULTS = {
     -- layers
     labels = true, levels = true, flights = true, dungeons = true, transports = true,
     quests = true, group = true, guild = true, pins = true, herbs = false, ore = false, fishPools = true, handynotes = true, townsfolk = true, rares = true,
-    available = true, trivial = false, repeatable = false, trackedOnly = false, gameQuests = false, objectives = true, objectiveAreas = true, minimapPins = true, harmonize = false, folkMine = true, rareAlert = true, caves = true,
+    available = true, trivial = false, repeatable = false, trackedOnly = false, gameAreas = false, gameTracks = "off", dataMarks = "areas", dataGaps = false, minimapPins = true, harmonize = false, folkMine = true, rareAlert = true, caves = true,
     -- sharing (only with Zmap users of your guild or group)
     shareGuild = true,        -- your position on their map
     shareFinds = true,        -- herbs, ore and townsfolk you find
