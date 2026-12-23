@@ -67,6 +67,8 @@ ns.LOCALES.FR = {
     OPT_REPLACE_LOG = "L ouvre le journal de quêtes de Zmap au lieu de la carte de Blizzard",
     OPT_REPLACE_LOG_TIP = "Désactivé, L ouvre de nouveau la carte de Blizzard et son journal de quêtes.",
     OPT_TRACKED_ONLY = "Quêtes suivies seulement",
+    OPT_GAME_QUESTS = "Lieux de quête de Blizzard",
+    QUEST_HINT_TRACK = "Clic : suivre et ouvrir dans le journal (à nouveau : arrêter) · Ctrl+clic : y aller",
     OPT_FADE = "Estomper la fenêtre en déplacement", OPT_FADE_TIP = "Seulement en fenêtre, et pas avec le curseur dessus.",
     OPT_FADE_ALPHA = "Opacité en déplacement", OPT_ICON_SIZE = "Taille des icônes",
     OPT_QUEST_SIZE = "Taille du journal de quêtes",

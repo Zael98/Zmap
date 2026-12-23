@@ -306,15 +306,16 @@ local function QuestRow()
     return b
 end
 
--- the quest's icon: ready to turn in, or in progress (Blizzard's own)
+-- the quest's icon: ready to turn in, or in progress (Blizzard's own); golden for the one the game tracks
 local function SetIcon(row, id)
+    local gold = ns.QuestMap.Tracked() == id
     if C_QuestLog.IsComplete(id) then
-        row.poi:SetTexture(nil)
+        if gold then row.poi:SetAtlas("UI-QuestPoi-QuestNumber-SuperTracked") else row.poi:SetTexture(nil) end
         row.icon:SetAtlas("UI-QuestIcon-TurnIn-Normal")
         row.icon:SetSize(20, 20)
     else
-        row.poi:SetAtlas("UI-QuestPoi-QuestNumber")
-        row.icon:SetAtlas("Quest-In-Progress-Icon-yellow")
+        row.poi:SetAtlas(gold and "UI-QuestPoi-QuestNumber-SuperTracked" or "UI-QuestPoi-QuestNumber")
+        row.icon:SetAtlas(gold and "Quest-In-Progress-Icon-Brown" or "Quest-In-Progress-Icon-yellow")
         row.icon:SetSize(14, 14)
     end
 end
@@ -708,6 +709,8 @@ ns.On("ZMAP_OPTION", function(key)
         ns.Fire("ZMAP_PANELS")
     elseif key == "questAlpha" then
         Place()
+    elseif key == "gameQuests" then
+        Paint()
     end
 end)
 -- (the layers panel opened or folded: on the left side, the log moves beside it)
@@ -726,6 +729,7 @@ function QP.Toggle(show)
 end
 
 function QP.Shown() return panel ~= nil and panel:IsShown() end
+function QP.Details() return QP.Shown() and shownQuest or nil end   -- the quest whose details are open
 
 -- a quest's details (nil: back to the list), the log opened; the map goes to where it is
 function QP.Show(id)
@@ -862,5 +866,6 @@ ns.On("QUEST_LOG_UPDATE", ns.Debounce(0.3, Untrack))
 
 ns.On("ZMAP_QUESTS", Paint)   -- (the quest log changed: QuestMap.lua has taken it in; or your group's did)
 ns.On("QUEST_WATCH_LIST_CHANGED", Paint)
+ns.On("SUPER_TRACKING_CHANGED", Paint)
 -- on the map from its opening (folded only if you fold it)
 ns.On("ZMAP_SHOW", function() QP.Toggle(ns.db.questPanel ~= false) end)

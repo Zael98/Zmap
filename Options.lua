@@ -17,6 +17,7 @@ local LAYERS = {
     { "dungeons", "OPT_DUNGEONS", "Dungeon", atlas = true, group = "LAYER_GROUP_TRAVEL" },
     { "transports", "OPT_TRANSPORTS", I .. "INV_HordeZeppelinMount", group = "LAYER_GROUP_TRAVEL" },
     { "quests", "OPT_QUESTS", "QuestTurnin", atlas = true, group = "LAYER_GROUP_QUESTS" },
+    { "gameQuests", "OPT_GAME_QUESTS", "UI-QuestPoi-QuestNumber", atlas = true, group = "LAYER_GROUP_QUESTS" },
     { "available", "OPT_AVAILABLE", "QuestNormal", atlas = true, group = "LAYER_GROUP_QUESTS" },
     { "trivial", "OPT_TRIVIAL", "TrivialQuests", atlas = true, group = "LAYER_GROUP_QUESTS" },
     { "repeatable", "OPT_REPEATABLE", "QuestDaily", atlas = true, group = "LAYER_GROUP_QUESTS" },

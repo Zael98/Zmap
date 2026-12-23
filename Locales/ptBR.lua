@@ -67,6 +67,8 @@ ns.LOCALES.PT = {
     OPT_REPLACE_LOG = "L abre o registro de missões do Zmap em vez do mapa da Blizzard",
     OPT_REPLACE_LOG_TIP = "Desativado, L volta a abrir o mapa da Blizzard e seu registro de missões.",
     OPT_TRACKED_ONLY = "Só missões rastreadas",
+    OPT_GAME_QUESTS = "Locais de missão da Blizzard",
+    QUEST_HINT_TRACK = "Clique: rastrear e abrir no registro (de novo: parar) · Ctrl+clique: ir até lá",
     OPT_FADE = "Esmaecer a janela enquanto se move", OPT_FADE_TIP = "Só em modo janela, e não com o cursor sobre ela.",
     OPT_FADE_ALPHA = "Opacidade ao se mover", OPT_ICON_SIZE = "Tamanho dos ícones",
     OPT_QUEST_SIZE = "Tamanho do registro de missões",

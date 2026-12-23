@@ -67,6 +67,8 @@ ns.LOCALES.IT = {
     OPT_REPLACE_LOG = "L apre il registro missioni di Zmap invece della mappa di Blizzard",
     OPT_REPLACE_LOG_TIP = "Se disattivato, L apre di nuovo la mappa di Blizzard e il suo registro missioni.",
     OPT_TRACKED_ONLY = "Solo missioni seguite",
+    OPT_GAME_QUESTS = "Luoghi delle missioni di Blizzard",
+    QUEST_HINT_TRACK = "Clic: segui e apri nel registro (di nuovo: smetti) · Ctrl+clic: vai lì",
     OPT_FADE = "Sfuma la finestra mentre ti muovi", OPT_FADE_TIP = "Solo in finestra, e non con il cursore sopra.",
     OPT_FADE_ALPHA = "Opacità in movimento", OPT_ICON_SIZE = "Dimensione delle icone",
     OPT_QUEST_SIZE = "Dimensione del registro missioni",

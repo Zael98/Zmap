@@ -67,6 +67,8 @@ ns.LOCALES.TW = {
     OPT_REPLACE_LOG = "按 L 開啟 Zmap 的任務日誌而不是暴雪地圖",
     OPT_REPLACE_LOG_TIP = "關閉後，L 會再次開啟暴雪地圖及其任務日誌。",
     OPT_TRACKED_ONLY = "僅顯示追蹤的任務",
+    OPT_GAME_QUESTS = "暴雪的任務位置",
+    QUEST_HINT_TRACK = "點擊：追蹤並在任務日誌中開啟（再次點擊：停止）· Ctrl+點擊：前往",
     OPT_FADE = "移動時淡化視窗", OPT_FADE_TIP = "僅限視窗模式，且游標不在視窗上時。",
     OPT_FADE_ALPHA = "移動時的不透明度", OPT_ICON_SIZE = "圖示大小",
     OPT_QUEST_SIZE = "任務日誌大小",

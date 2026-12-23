@@ -67,6 +67,8 @@ ns.LOCALES.DE = {
     OPT_REPLACE_LOG = "L öffnet Zmaps Questlog statt Blizzards Karte",
     OPT_REPLACE_LOG_TIP = "Ausgeschaltet öffnet L wieder Blizzards Karte mit ihrem Questlog.",
     OPT_TRACKED_ONLY = "Nur verfolgte Quests",
+    OPT_GAME_QUESTS = "Questorte von Blizzard",
+    QUEST_HINT_TRACK = "Klick: verfolgen und im Questlog öffnen (nochmal: beenden) · Strg+Klick: hingehen",
     OPT_FADE = "Fenster beim Laufen ausblenden", OPT_FADE_TIP = "Nur als Fenster, und nicht mit dem Zeiger darauf.",
     OPT_FADE_ALPHA = "Deckkraft beim Laufen", OPT_ICON_SIZE = "Symbolgröße",
     OPT_QUEST_SIZE = "Größe des Questlogs",

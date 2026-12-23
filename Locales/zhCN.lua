@@ -67,6 +67,8 @@ ns.LOCALES.ZH = {
     OPT_REPLACE_LOG = "按 L 打开 Zmap 的任务日志而不是暴雪地图",
     OPT_REPLACE_LOG_TIP = "关闭后，L 会再次打开暴雪地图及其任务日志。",
     OPT_TRACKED_ONLY = "仅显示追踪的任务",
+    OPT_GAME_QUESTS = "暴雪的任务位置",
+    QUEST_HINT_TRACK = "点击：追踪并在任务日志中打开（再次点击：停止）· Ctrl+点击：前往",
     OPT_FADE = "移动时淡化窗口", OPT_FADE_TIP = "仅限窗口模式，且光标不在窗口上时。",
     OPT_FADE_ALPHA = "移动时的不透明度", OPT_ICON_SIZE = "图标大小",
     OPT_QUEST_SIZE = "任务日志大小",

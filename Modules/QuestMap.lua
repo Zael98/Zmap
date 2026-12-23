@@ -58,6 +58,42 @@ function QM.Shown(id)
     return not (untracked[id] and ns.Opt("trackedOnly"))
 end
 
+-- With "Blizzard's quest locations", the quest the game tracks (super-tracked): its arrow on the minimap and its marker
+-- in the world lead there
+function QM.Tracked()
+    local id = ns.Opt("gameQuests") and C_SuperTrack and C_SuperTrack.GetSuperTrackedQuestID and C_SuperTrack.GetSuperTrackedQuestID()
+    return id and id ~= 0 and id or nil
+end
+
+-- A click on a quest's mark: its details in Zmap's quest log. With "Blizzard's quest locations" the game tracks it too,
+-- as with a click on Blizzard's map; a second click stops that.
+-- (AddQuestWatch has Blizzard's objective tracker answer inside the call, as Zmap's code: in a fight its redraw would be
+-- refused what it reads, so that waits for the end of it. The game hears of the quest to lead to on its own time.)
+local toWatch
+function QM.Click(id)
+    if ns.Opt("gameQuests") and C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then
+        if QM.Tracked() == id and ns.QuestPanel.Details() == id then
+            C_SuperTrack.SetSuperTrackedQuestID(0)
+            ns.QuestPanel.Show(nil)
+            return
+        end
+        toWatch = nil
+        if C_QuestLog.GetQuestWatchType(id) == nil then
+            if InCombatLockdown() then toWatch = id else C_QuestLog.AddQuestWatch(id) end
+        end
+        C_SuperTrack.SetSuperTrackedQuestID(id)
+    end
+    ns.QuestPanel.Show(id)
+end
+ns.On("PLAYER_REGEN_ENABLED", function()
+    if toWatch and C_QuestLog.GetLogIndexForQuestID(toWatch) then C_QuestLog.AddQuestWatch(toWatch) end
+    toWatch = nil
+end)
+
+-- whether the data's marks of a quest are drawn on the map: with "Blizzard's quest locations", not when the game
+-- places it itself (Quests.lua)
+local function FromData(id) return QM.Shown(id) and not ns.GamePlaces(id) end
+
 local function Has(mask, bit) return mask == 0 or math.floor(mask / bit) % 2 == 1 end
 
 -- your race and class as the data's masks (Forever's own races sit on bits 32 and 33)
@@ -390,6 +426,11 @@ end
 function QM.Next(id)
     local u, v = Geo.UnitPosition("player")
     local done, best, bd = QM.IsFinished(id), nil, nil
+    for _, p in ipairs(ns.GamePlaces(id) or {}) do   -- (with "Blizzard's quest locations": the game's, when it has any)
+        local d = u and (p.u - u) ^ 2 + (p.v - v) ^ 2 or 0
+        if not bd or d < bd then best, bd = { u = p.u, v = p.v, m = p.m, x = p.x, y = p.y, quest = id, reach = true }, d end
+    end
+    if best then return best end
     for _, m in ipairs(QM.Objectives()) do
         if m.quest == id and (m.turnIn == true) == done then
             local d = u and (m.u - u) ^ 2 + (m.v - v) ^ 2 or 0
@@ -406,14 +447,7 @@ function QM.Next(id)
             best, bd = mark, d
         end
     end
-    if C_QuestLog.GetQuestsOnMap then
-        for _, mapID in ipairs(Geo.Zones()) do
-            local ok, list = pcall(C_QuestLog.GetQuestsOnMap, mapID)
-            for _, q in ipairs(ok and list or {}) do
-                if q.questID == id and q.x then Nearest(mapID, q.x, q.y, { reach = true }) end
-            end
-        end
-    end
+    for _, p in ipairs(ns.PlacesOf(id) or {}) do Nearest(p.m, p.x, p.y, { reach = true }) end
     local q = QUESTS[id]
     if not best and q then
         local skip = not done and QM.Objectives() and doneParts[id] and doneParts[id][1] or {}
@@ -463,6 +497,7 @@ function QM.Highlight(id)
     if highlight == id then return end
     highlight = id
     if QM.objectivesLayer then QM.objectivesLayer:Update() end
+    ns.QuestAreas()
 end
 function QM.Highlighted() return highlight end
 
@@ -701,7 +736,7 @@ function objectives:Refresh()
     local function Grow(quest) return hi and quest == hi and 1.4 or 1 end
     if areas then
         for _, a in ipairs(QM.Areas()) do
-            if QM.Shown(a.mark.quest) and a.u1 > u0 and a.u0 < u1 and a.v1 > v0 and a.v0 < v1 then
+            if FromData(a.mark.quest) and a.u1 > u0 and a.u0 < u1 and a.v1 > v0 and a.v0 < v1 then
                 DrawArea(a, Fade(a.mark.quest))
                 local pin = self:Acquire()
                 pin.icon:SetAtlas("WhiteCircle-RaidBlips")
@@ -713,7 +748,7 @@ function objectives:Refresh()
         end
     end
     for _, mark in ipairs(QM.Objectives()) do
-        if InBox(mark, u0, v0, u1, v1) and QM.Shown(mark.quest) and not (areas and not (mark.turnIn or mark.buy or mark.reach)) then
+        if InBox(mark, u0, v0, u1, v1) and FromData(mark.quest) and not (areas and not (mark.turnIn or mark.buy or mark.reach)) then
             local pin = self:Acquire()
             local grow = Grow(mark.quest)
             pin:SetAlpha(Fade(mark.quest))
@@ -761,13 +796,13 @@ function objectives:Tooltip(pin, tip)
     else
         tip:AddLine(L.QUEST_SHIFT_DETAILS, 0.6, 0.6, 0.6)
     end
-    tip:AddLine(L.QUEST_HINT, 0.6, 0.6, 0.6)
+    tip:AddLine(ns.Opt("gameQuests") and L.QUEST_HINT_TRACK or L.QUEST_HINT, 0.6, 0.6, 0.6)
 end
 
--- a quest of your log: its details in Zmap's quest log; with Ctrl, the arrow there
+-- a quest of your log: its details in Zmap's quest log (QM.Click); with Ctrl, the arrow there
 function objectives:OnClick(pin, button)
     if button ~= "LeftButton" then return end
-    if IsControlKeyDown() then Navigate(pin.mark) else ns.QuestPanel.Show(pin.mark.quest) end
+    if IsControlKeyDown() then Navigate(pin.mark) else QM.Click(pin.mark.quest) end
 end
 
 local function Changed()
@@ -857,8 +892,10 @@ ns.On("ZMAP_OPTION", function(key)
         dirty = true
         givers:Update()
     end
-    if key == "objectiveAreas" or key == "trackedOnly" then objectives:Update() end
+    if key == "objectiveAreas" or key == "trackedOnly" or key == "gameQuests" or key == "quests" then objectives:Update() end
 end)
+-- (the game learned where a quest is: with "Blizzard's quest locations" the data's marks of it go)
+ns.On("QUEST_POI_UPDATE", ns.Debounce(0.5, function() if ns.Opt("gameQuests") then objectives:Update() end end))
 ns.On("ZMAP_SHOW", function() dirty = true end)
 -- tracking a quest or not: only what is shown changes
 ns.On("QUEST_WATCH_UPDATE", ns.Debounce(0.2, function()

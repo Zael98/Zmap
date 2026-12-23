@@ -152,9 +152,9 @@ local function Dynamic()
     -- the quests you carry: their nearest objective, or who takes them once done
     local marks = ns.QuestMap.Objectives()
     for _, id in ipairs(ns.QuestMap.InLog()) do
-        local spawns = {}
-        for _, m in ipairs(marks) do
-            if m.quest == id then spawns[#spawns + 1] = { m.m, m.x, m.y } end
+        local spawns, game = {}, ns.GamePlaces(id)
+        for _, m in ipairs(game or marks) do
+            if game or m.quest == id then spawns[#spawns + 1] = { m.m, m.x, m.y } end
         end
         if spawns[1] then
             local u, v = Geo.ToWorld(spawns[1][1], spawns[1][2], spawns[1][3])

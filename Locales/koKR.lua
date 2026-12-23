@@ -67,6 +67,8 @@ ns.LOCALES.KO = {
     OPT_REPLACE_LOG = "L로 블리자드 지도 대신 Zmap 퀘스트 목록 열기",
     OPT_REPLACE_LOG_TIP = "끄면 L이 다시 블리자드 지도와 퀘스트 목록을 엽니다.",
     OPT_TRACKED_ONLY = "추적 중인 퀘스트만",
+    OPT_GAME_QUESTS = "블리자드 퀘스트 위치",
+    QUEST_HINT_TRACK = "클릭: 추적하고 퀘스트 목록에서 열기 (다시 클릭: 중지) · Ctrl+클릭: 그곳으로 가기",
     OPT_FADE = "이동 중 창 흐리게", OPT_FADE_TIP = "창 모드에서만, 커서가 위에 없을 때.",
     OPT_FADE_ALPHA = "이동 중 불투명도", OPT_ICON_SIZE = "아이콘 크기",
     OPT_QUEST_SIZE = "퀘스트 목록 크기",
