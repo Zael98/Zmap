@@ -65,6 +65,7 @@ Modules\Labels.lua
 Modules\Player.lua
 Modules\Group.lua
 Modules\Guild.lua
+Modules\GamePin.lua
 Modules\Arrow.lua
 Modules\Waypoints.lua
 Modules\Corpse.lua

@@ -107,6 +107,7 @@ end
 
 function WP.Remove(id)
     if id == active then WP.Stop() end
+    if Pin(id) then ns.GamePin.Forget(Pin(id)) end
     ns.db.pins[id] = nil
     PlaySound(SOUNDKIT.UI_MAP_WAYPOINT_REMOVE)
     P:Update()
@@ -140,10 +141,7 @@ function WP.Navigate(id)
     local u, v = Geo.ToWorld(p.m, p.x, p.y)
     ns.Arrow.SetTarget({ instance = Geo.Instance(p.m), u = u, v = v, name = p.name,
         onArrive = function() WP.Arrived(id) end })
-    if C_Map.CanSetUserWaypointOnMap and C_Map.CanSetUserWaypointOnMap(p.m) and UiMapPoint then
-        C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(p.m, p.x, p.y))
-        if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then C_SuperTrack.SetSuperTrackedUserWaypoint(true) end
-    end
+    ns.GamePin.Lend(p.m, p.x, p.y)
     PlaySound(SOUNDKIT.UI_MAP_WAYPOINT_SUPER_TRACK_ON)
     P:Update()
 end
@@ -152,7 +150,7 @@ function WP.Stop()
     if not active then return end
     active = nil
     ns.Arrow.Clear()
-    if C_Map.ClearUserWaypoint then C_Map.ClearUserWaypoint() end
+    ns.GamePin.Back()
     P:Update()
 end
 
@@ -451,6 +449,7 @@ function P:Refresh()
             self:Place(pin, u, v, id == active and 1.2 or 1)
         end
     end
+    ns.GamePin.Update()   -- (one of these may be at the same place)
 end
 
 function P:Tooltip(pin, tip)
@@ -528,7 +527,7 @@ function WP.Menu(owner)
         local ids = {}
         for id in pairs(ns.db.pins) do ids[#ids + 1] = id end
         table.sort(ids, function(a, b) return (ns.db.pins[a].t or 0) > (ns.db.pins[b].t or 0) end)
-        if #ids == 0 then root:CreateButton(L.NO_PINS, function() end) end
+        if not ns.GamePin.Entry(root) and #ids == 0 then root:CreateButton(L.NO_PINS, function() end) end
         for _, id in ipairs(ids) do
             local p = ns.db.pins[id]
             local label = ("%s%s |cff999999(%s)|r"):format(id == active and "> " or "", p.name, Geo.Name(p.m))
@@ -547,6 +546,7 @@ function WP.Menu(owner)
             root:CreateButton(L.DELETE_ALL, function()
                 ns.Confirm(L.DELETE_ALL_CONFIRM, function()
                     WP.Stop()
+                    for _, p in pairs(ns.db.pins) do ns.GamePin.Forget(p) end
                     wipe(ns.db.pins)
                     P:Update()
                 end)
