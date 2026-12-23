@@ -3,7 +3,8 @@ local _, ns = ...
 local L, Geo = ns.L, ns.Geo
 
 -- Levels: the client's (C_Map.GetMapLevels) when it has them, else the original game's ranges
--- (warcraft.wiki.gg "Zones by level (original)"); Forever's own zones only have the client's.
+-- (warcraft.wiki.gg "Zones by level (original)"), and for Forever's own zones the levels of the quests and creatures
+-- there (Data/Quests.lua, Npcs.lua).
 local CLASSIC = {
     [1416] = { 30, 40 }, [1417] = { 30, 40 }, [1418] = { 35, 45 }, [1419] = { 45, 55 }, [1420] = { 1, 10 },
     [1421] = { 10, 20 }, [1422] = { 51, 58 }, [1423] = { 53, 60 }, [1424] = { 20, 30 }, [1425] = { 40, 50 },
@@ -13,6 +14,8 @@ local CLASSIC = {
     [1438] = { 1, 10 }, [1439] = { 10, 20 }, [1440] = { 18, 30 }, [1441] = { 25, 35 }, [1442] = { 15, 27 },
     [1443] = { 30, 40 }, [1444] = { 40, 50 }, [1445] = { 35, 45 }, [1446] = { 40, 50 }, [1447] = { 45, 55 },
     [1448] = { 48, 55 }, [1449] = { 48, 55 }, [1450] = { 55, 60 }, [1451] = { 55, 60 }, [1452] = { 55, 60 },
+    -- Zephras Isle, Riverglades, Shen'dralas, Mount Hyjal
+    [2521] = { 1, 12 }, [2548] = { 35, 45 }, [2652] = { 40, 45 }, [2482] = { 55, 60 },
 }
 
 function ns.ZoneLevels(mapID)

@@ -109,6 +109,7 @@ ns.LOCALES.TW = {
     OPT_DUNGEONS = "地城和團隊副本", OPT_TRANSPORTS = "船和飛艇", OPT_QUESTS = "任務",
     OPT_FISH_POOLS = "魚群", FISH_POOL = "魚群", OPT_HANDYNOTES = "HandyNotes",
     DUNGEON_PARTS = "地圖：%s",
+    BACK_DOOR = "後門",
     QUEST_TO_TAKE = "可接任務",
     JOURNAL = "手冊", JOURNAL_TIP = "在 DungeonJournal 中開啟此地城：首領、戰利品和任務。", JOURNAL_HINT = "Shift+點擊：在 DungeonJournal 中開啟",
     OPT_GROUP = "我的隊伍", OPT_GUILD = "我的公會", OPT_PINS = "我的標記", OPT_HERBS = "草藥", OPT_ORE = "礦石",
