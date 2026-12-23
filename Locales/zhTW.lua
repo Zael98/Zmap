@@ -151,6 +151,7 @@ ns.LOCALES.TW = {
     FOLK_TYPE_supplies = "專業材料", FOLK_TYPE_reagents = "施法材料和毒藥",
     FOLK_TYPE_goods = "雜貨和背包", FOLK_TYPE_othervendor = "其他商人", FOLK_TYPE_mailbox = "郵箱",
     FOLK_TYPE_smith = "鐵砧和熔爐", FOLK_TYPE_stone = "集合石",
+    FOLK_TYPE_transmog = "塑形師", FOLK_transmog = "塑形師", SERVICE_transmog = "塑形",
     DIAG_TITLE = "Zmap 診斷（Ctrl+A、Ctrl+C 複製）",
     WELCOME = "現在按 M 會開啟 Zmap。使用 Zmap 的公會成員能在地圖上看到你（/zmap options 可關閉）。",
 }

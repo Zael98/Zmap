@@ -151,6 +151,7 @@ ns.LOCALES.ZH = {
     FOLK_TYPE_supplies = "专业材料", FOLK_TYPE_reagents = "施法材料和毒药",
     FOLK_TYPE_goods = "杂货和背包", FOLK_TYPE_othervendor = "其他商人", FOLK_TYPE_mailbox = "邮箱",
     FOLK_TYPE_smith = "铁砧和熔炉", FOLK_TYPE_stone = "集合石",
+    FOLK_TYPE_transmog = "幻化师", FOLK_transmog = "幻化师", SERVICE_transmog = "幻化",
     DIAG_TITLE = "Zmap 诊断（Ctrl+A、Ctrl+C 复制）",
     WELCOME = "现在按 M 会打开 Zmap。使用 Zmap 的公会成员能在地图上看到你（/zmap options 可关闭）。",
 }

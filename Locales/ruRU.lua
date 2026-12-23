@@ -151,6 +151,8 @@ ns.LOCALES.RU = {
     FOLK_TYPE_supplies = "Товары для профессий", FOLK_TYPE_reagents = "Реагенты и яды",
     FOLK_TYPE_goods = "Товары и сумки", FOLK_TYPE_othervendor = "Другие торговцы", FOLK_TYPE_mailbox = "Почтовые ящики",
     FOLK_TYPE_smith = "Наковальни и кузни", FOLK_TYPE_stone = "Камни встреч",
+    FOLK_TYPE_transmog = "Трансмогрификаторы", FOLK_transmog = "Трансмогрификатор",
+    SERVICE_transmog = "Трансмогрификация",
     DIAG_TITLE = "Диагностика Zmap (Ctrl+A, Ctrl+C — копировать)",
     WELCOME = "Теперь M открывает Zmap. Согильдийцы с Zmap увидят вас на своей карте (/zmap options, чтобы отключить).",
 }

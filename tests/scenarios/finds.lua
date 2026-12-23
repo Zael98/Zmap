@@ -91,6 +91,14 @@ STATE.npc = { name = "Tabernera Farley", id = 295, sub = "Tabernera" }
 STATE.gossip = { { icon = 132052, name = "Haz de esta posada tu hogar." } }
 EVENT("GOSSIP_SHOW")
 OUT("innkeeper by gossip: " .. tostring(ZNS.db.folk["innkeeper:295"] ~= nil))
+-- a transmogrifier: one the data lacks is learned at its window; the data's are a type of townsfolk of their own
+STATE.npc = { name = "Nuevo", id = 1235, sub = "Transfigurador" }
+EVENT("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", Enum.PlayerInteractionType.Transmogrifier)
+local known = {}
+for _, f in ipairs(ZNS.Npcs.Townsfolk()) do if f.kind == "transmog" then known[#known + 1] = ZNS.Geo.Name(f.m) end end
+table.sort(known)
+OUT(("transmogrifiers: learned %s; from the data %s, type %s, %s"):format(tostring(ZNS.db.folk["transmog:1235"] ~= nil),
+    table.concat(known, " and "), tostring(ZNS.FolkLook(270581).cat), ZNS.Npcs.ServiceText(270581)))
 STATE.npc = nil
 EVENT("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", Enum.PlayerInteractionType.MailInfo)
 local mail = false

@@ -1,5 +1,5 @@
--- Townsfolk: vendors, trainers, innkeepers, bankers, auctioneers, stable masters, spirit healers and
--- mailboxes. The NPC data (Modules/Npcs.lua) brings those friendly to you; besides, the ones you use are
+-- Townsfolk: vendors, trainers, innkeepers, bankers, auctioneers, stable masters, transmogrifiers, spirit healers
+-- and mailboxes. The NPC data (Modules/Npcs.lua) brings those friendly to you; besides, the ones you use are
 -- remembered where you met them (and sent to your guild's Zmap users), so what the data lacks (Forever's
 -- changes, mailboxes) is learned too.
 local _, ns = ...
@@ -14,12 +14,15 @@ local ICONS = {
     banker = "Interface\\Minimap\\Tracking\\Banker",
     auctioneer = "Interface\\Minimap\\Tracking\\Auctioneer",
     stable = "Interface\\Minimap\\Tracking\\StableMaster",
+    transmog = "Interface\\Minimap\\Tracking\\Transmogrifier",
     spirit = "Interface\\RaidFrame\\Raid-Icon-Rez",
     mailbox = "Interface\\Minimap\\Tracking\\Mailbox",
     stone = "Interface\\Icons\\INV_Misc_StoneTablet_05",
 }
 local ATLASES = { anvil = "worldquest-icon-blacksmithing", forge = "worldquest-icon-blacksmithing" }
 ICONS.anvil, ICONS.forge = "", ""   -- (drawn from ATLASES)
+-- the icon of the window a transmogrifier opens, where the client has it
+if C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("transmog-icon-ui") then ATLASES.transmog = "transmog-icon-ui" end
 
 -- Vendors and trainers by what they sell or teach, from their title: the data's (English) or the one learned
 -- in game (the client's language, folded). The first match wins; no match keeps the service's icon.
@@ -64,7 +67,8 @@ local VENDOR_ICON = I .. "INV_Misc_Coin_01"   -- (a vendor whose title says noth
 -- The types, in the layers panel's order: { cat, its icon (texture, or atlas = true), coords }
 local TYPES = {
     { "innkeeper", ICONS.innkeeper }, { "banker", ICONS.banker }, { "auctioneer", ICONS.auctioneer },
-    { "stable", ICONS.stable }, { "spirit", ICONS.spirit }, { "repair", ICONS.repair },
+    { "stable", ICONS.stable }, { "transmog", ATLASES.transmog or ICONS.transmog, atlas = ATLASES.transmog ~= nil },
+    { "spirit", ICONS.spirit }, { "repair", ICONS.repair },
     { "trainer", ICONS.trainer }, { "proftrainer", ICONS.profession },
     { "weapons", I .. "INV_Sword_04" }, { "armor", I .. "INV_Chest_Plate01" }, { "food", I .. "INV_Drink_05" },
     { "supplies", I .. "INV_Crate_02" }, { "reagents", I .. "INV_Misc_Dust_02" }, { "goods", I .. "INV_Misc_Bag_08" },
@@ -95,7 +99,7 @@ local function Look(kind, title)
     local look = looks[key]
     if look then return look end
     if ATLASES[kind] then
-        look = { ATLASES[kind], FULL, true, cat = "smith" }
+        look = { ATLASES[kind], FULL, true, cat = kind == "transmog" and "transmog" or "smith" }
     elseif (TRAINS[kind] or kind == "repair" or kind == "vendor") and title and title ~= "" then
         local t = ns.Fold(title)
         if kind == "trainer" then
@@ -296,6 +300,8 @@ ns.On("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", function(kind)
         Met("auctioneer", "npc")
     elseif kind == T.StableMaster then
         Met("stable", "npc")
+    elseif kind == T.Transmogrifier then
+        Met("transmog", "npc")
     elseif kind == T.SpiritHealer then
         Met("spirit", "npc")
     elseif kind == T.MailInfo then
@@ -439,4 +445,4 @@ ns.On("SKILL_LINES_CHANGED", function() mineAt = -1; P:Update() end)
 
 -- for the search
 function ns.FolkList() return ns.db.folk end
-ns.FOLK_ICONS = ICONS
+ns.FOLK_ICONS, ns.FOLK_ATLASES = ICONS, ATLASES
