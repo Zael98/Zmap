@@ -12,6 +12,7 @@
 -- An isle (a zone on an instance of its own, Zephras Isle) is in no art underneath: its zone is drawn from the
 -- world's zoom on.
 -- Zones and cities are built the first time they come into view, and hidden out of it.
+-- The caves are in CaveArt.lua, and what you have explored in Exploration.lua: both in ns.Art too.
 local _, ns = ...
 local Geo = ns.Geo
 local Art = {}
@@ -42,6 +43,7 @@ local function Layer(parent, level)
     f:SetFrameLevel(level)
     return f
 end
+Art.Layer = Layer
 
 -- A map's art: 1002 x 668 pixels in 256 px tiles, row by row (files), over a rectangle (l, r, t, b on 947).
 -- The last column and row are cut to the art's edge (their files run past it).
@@ -69,6 +71,7 @@ local function TilesAt(parent, l, r, t, b, files, layer, sublevel, mask)
     end
     return list
 end
+Art.TilesAt = TilesAt
 
 -- a map's own art over its rectangle
 local function Tiles(parent, mapID, layer, sublevel, mask)
@@ -84,6 +87,7 @@ local function MaskAt(parent, l, r, t, b, file)
     mask:SetPoint("TOPLEFT", parent, "TOPLEFT", l * W, -t * H)
     return mask
 end
+Art.MaskAt = MaskAt
 
 local function Mask(parent, mapID, file)
     local l, r, t, b = Geo.Rect(mapID)
@@ -140,131 +144,6 @@ end
 --------------------------------------------------------------------------------------------------------------
 -- Exploration: overlays you have explored are drawn as they are; the rest shown, dimmed or hidden
 --------------------------------------------------------------------------------------------------------------
-
--- the overlays of a zone you have explored: { [first fileDataID] = true }, kept until the exploration changes; nil
--- only when the client cannot tell (every overlay counts as explored then). The game gives nothing for a zone you have
--- never been to: nothing explored there.
-local exploredCache = {}
-function Art.Explored(mapID)
-    if not (C_MapExplorationInfo and C_MapExplorationInfo.GetExploredMapTextures) then return end
-    local set = exploredCache[mapID]
-    if not set then
-        set = {}
-        for _, e in ipairs(C_MapExplorationInfo.GetExploredMapTextures(mapID) or {}) do
-            if e.fileDataIDs and e.fileDataIDs[1] then set[e.fileDataIDs[1]] = true end
-        end
-        exploredCache[mapID] = set
-    end
-    return set
-end
-
--- whether a point of the map (u, v) is in a part of its zone you have not discovered: anywhere in a zone where you
--- have explored nothing, else inside some overlay of the zone and in none you have explored (a zone without
--- overlays counts as discovered)
-local exactCache = {}   -- [mapID] = { [spot] = true (explored) / false }
-local position
-local function ExploredHere(mapID, x, y)
-    local ask = C_MapExplorationInfo.GetExploredAreaIDsAtPosition
-    if not (ask and CreateVector2D) then return end
-    local spots = exactCache[mapID]
-    if not spots then
-        spots = {}
-        exactCache[mapID] = spots
-    end
-    local spot = math.floor(x * 400) * 1000 + math.floor(y * 400)
-    local known = spots[spot]
-    if known ~= nil then return known end
-    position = position or CreateVector2D(0, 0)
-    position:SetXY(x, y)
-    local ok, ids = pcall(ask, mapID, position)
-    if not ok then return end
-    known = type(ids) == "table" and #ids > 0
-    spots[spot] = known
-    return known
-end
-
--- what you know of a point of the map (u, v): "seen", "unseen", or nil where the game keeps no exploration (no zone
--- there, a zone without overlays, a spot no overlay covers)
-local ExplorationIn
-
--- A capital city has no exploration of its own: in Forever its map hangs from the continent, and its exploration is
--- an area of its zone's map (Stormwind on Elwynn's). All of it counts as its middle does there: a city reaches past
--- its zone's rectangle (Orgrimmar sits on Durotar's top edge), so each point by rectangle landed elsewhere.
--- the zone a city's exploration is an area of: the one with an overlay over the city's middle (the smallest zone
--- round it is not always it: Ironforge's middle is also inside the Wetlands' rectangle); mapID, x, y of the middle
-local cityZones = {}
-local function CityZone(cityID)
-    local found = cityZones[cityID]
-    if found == nil then
-        local l, r, t, b = Geo.Rect(cityID)
-        local cu, cv = (l + r) / 2, (t + b) / 2
-        local best, area = false, nil
-        for _, id in ipairs(Geo.Zones()) do
-            local d = ns.MAPS[id]
-            local zl, zr, zt, zb = Geo.Rect(id)
-            if d[1] == "zone" and d[7] and cu >= zl and cu <= zr and cv >= zt and cv <= zb then
-                local px, py = (cu - zl) / (zr - zl) * ART_W, (cv - zt) / (zb - zt) * ART_H
-                for _, o in ipairs(d[7]) do
-                    if px >= o[3] and px <= o[3] + o[1] and py >= o[4] and py <= o[4] + o[2] then
-                        local a = (zr - zl) * (zb - zt)
-                        if not area or a < area then best, area = id, a end
-                        break
-                    end
-                end
-            end
-        end
-        if not best then best = Geo.ZoneByRect(cu, cv) or false end
-        found = { best, cu, cv }
-        cityZones[cityID] = found
-    end
-    if found[1] then
-        local x, y = Geo.ToZone(found[1], found[2], found[3])
-        return found[1], x, y
-    end
-end
-
-local function CityExploration(cityID)
-    local mapID, x, y = CityZone(cityID)
-    if mapID then return ExplorationIn(mapID, x, y) end
-end
-
-function Art.Exploration(u, v)
-    -- inside a capital's rectangle: the city, whatever the client names there (the city, its zone, or nothing on
-    -- the edge of a zone: Orgrimmar sits on Durotar's top edge)
-    local city = Geo.CityAt(u, v)
-    if city then return CityExploration(city) end
-    local mapID, x, y = Geo.ZoneAt(u, v)
-    if mapID and ns.MAPS[mapID] and ns.MAPS[mapID][1] == "city" then return CityExploration(mapID) end
-    local overlays = mapID and ns.MAPS[mapID] and ns.MAPS[mapID][7]
-    -- the client names no zone on some parts of a zone (outside the outline it uses for clicks): by rectangle
-    if not (overlays and #overlays > 0) then mapID, x, y = Geo.ZoneByRect(u, v) end
-    if mapID then return ExplorationIn(mapID, x, y) end
-end
-
--- the same, on a zone's own coordinates
-function ExplorationIn(mapID, x, y)
-    local overlays = ns.MAPS[mapID] and ns.MAPS[mapID][7]
-    local explored = overlays and #overlays > 0 and Art.Explored(mapID)
-    if not explored then return end
-    if next(explored) == nil then return "unseen" end
-    -- the game's own answer, exact to the area's shape: an overlay's rectangle is much bigger than its land, so an
-    -- explored area's rectangle took in unexplored land round it (its terrain showed)
-    local exact = ExploredHere(mapID, x, y)
-    if exact then return "seen" end
-    local ok = exact ~= nil
-    local px, py, inside = x * ART_W, y * ART_H, false
-    for _, o in ipairs(overlays) do
-        if px >= o[3] and px <= o[3] + o[1] and py >= o[4] and py <= o[4] + o[2] then
-            if explored[o[6]] and not ok then return "seen" end   -- (no exact answer: by the rectangle)
-            inside = true
-        end
-    end
-    return inside and "unseen" or nil
-end
-
-function Art.Undiscovered(u, v)
-    return Art.Exploration(u, v) == "unseen"
-end
 
 -- a texture of a part you have not discovered, as "Unexplored areas" says: shown as it is, dimmed, hidden or
 -- highlighted
@@ -368,7 +247,7 @@ end
 local function ApplyCity(mapID)
     local f = cities[mapID]
     if not f then return end
-    local undiscovered = CityExploration(mapID) == "unseen"
+    local undiscovered = Art.CityExploration(mapID) == "unseen"
     for _, tex in ipairs(f.tiles) do Unexplored(tex, undiscovered) end
 end
 
@@ -380,103 +259,6 @@ local function BuildCity(mapID)
     return f
 end
 
---------------------------------------------------------------------------------------------------------------
--- Caves (Data/Caves.lua: Blizzard's micro maps) at their place, their whole picture without its frame (a
--- mask cut to the cave's shape left parts of it out): zoom right in on one and it surfaces, the land above
--- it dimmed; zoom back out and it sinks
---------------------------------------------------------------------------------------------------------------
-
-local CAVE_FULL, CAVE_START = 2.2, 3.5     -- the view's width / the cave's where it has surfaced / starts to
-local caveRoot, caveDim
-local caves = {}   -- [id] = its frame
-local floorOf = {} -- [a cave's first floor] = the floor shown (another one, chosen)
-local focused      -- the cave looked at (its first floor), for its floors' buttons
-
--- a cave's rectangle on 947: l, r, t, b (its picture's top left is the box's north-west: max X, max Y)
-function Art.CaveRect(id)
-    local c = ns.CAVES and ns.CAVES[id]
-    if not c then return end
-    local u0, v0 = Geo.FromYards(c[2], c[5], c[6])
-    local u1, v1 = Geo.FromYards(c[2], c[3], c[4])
-    if not (u0 and u1) then return end
-    return math.min(u0, u1), math.max(u0, u1), math.min(v0, v1), math.max(v0, v1)
-end
-
--- a cave's floors (its first one's ID): { IDs in floor order }, one for a single floor
-local floorLists = {}
-function Art.CaveFloors(first)
-    local list = floorLists[first]
-    if list then return list end
-    list = {}
-    for id, c in pairs(ns.CAVES or {}) do
-        if c[8] == first then list[#list + 1] = id end
-    end
-    table.sort(list, function(a, b) return ns.CAVES[a][9] < ns.CAVES[b][9] end)
-    floorLists[first] = list
-    return list
-end
-
--- the floor shown of a cave (its first floor's ID), and choosing another
-function Art.CaveFloor(first) return floorOf[first] or first end
-function Art.SetCaveFloor(first, id)
-    floorOf[first] = id
-    Art.Update()
-end
-function Art.FocusedCave() return focused end
-
--- the cave a map point (u, v) lies in (its first floor), and its rectangle
-function Art.CaveAt(u, v)
-    for id, c in pairs(ns.CAVES or {}) do
-        if c[8] == id then
-            local l, r, t, b = Art.CaveRect(Art.CaveFloor(id))
-            if l and u >= l and u <= r and v >= t and v <= b then return id, l, r, t, b end
-        end
-    end
-end
-
-local function BuildCave(id)
-    local l, r, t, b = Art.CaveRect(id)
-    local f = Layer(caveRoot, caveRoot:GetFrameLevel() + 1)
-    TilesAt(f, l, r, t, b, ns.CAVES[id][7], "ARTWORK", 0, MaskAt(f, l, r, t, b, "frame"))
-    caves[id] = f
-    return f
-end
-
--- each cave in view (the floor chosen of it) as far as it has surfaced; the land dimmed for the one you
--- look at
-local function UpdateCaves(vl, vt, vr, vb, left, top, right, bottom)
-    local on = ns.Opt("caves")
-    local vw, vh = vr - vl, vb - vt
-    local cx, cy = (vl + vr) / 2, (vt + vb) / 2
-    local focus, best = 0, 0
-    focused = nil
-    for id, c in pairs(ns.CAVES or {}) do
-        local l, r, t, b = Art.CaveRect(id)
-        local a = 0
-        if on and l and Art.CaveFloor(c[8]) == id and l * W < right and r * W > left and t * H < bottom and b * H > top then
-            a = 1 - Smooth(CAVE_FULL, CAVE_START, vw / ((r - l) * W))
-        end
-        local f = caves[id]
-        if a > 0.01 and not f then f = BuildCave(id) end
-        if f then
-            f:SetAlpha(a)
-            f:SetShown(a > 0.01)
-        end
-        if a > 0.01 then
-            local off = math.max(math.abs((l + r) / 2 * W - cx) / (vw / 2), math.abs((t + b) / 2 * H - cy) / (vh / 2))
-            local here = a * (1 - Smooth(0.35, 0.8, off))
-            focus = math.max(focus, here)
-            if here > 0.5 and here > best then best, focused = here, c[8] end
-        end
-    end
-    ns.Fire("ZMAP_CAVE", focused)
-    caveDim:SetSize(vw * 3, vh * 3)
-    caveDim:ClearAllPoints()
-    caveDim:SetPoint("CENTER", caveRoot, "TOPLEFT", cx, -cy)
-    caveDim:SetAlpha(0.45 * focus)
-    caveDim:SetShown(focus > 0.01)
-end
-
 function Art.Init(canvas)
     local base = canvas:GetFrameLevel()
     worldFrame = Layer(canvas, base + 1)
@@ -485,9 +267,7 @@ function Art.Init(canvas)
     isleRoot = Layer(canvas, base + 3)          -- the isles' (as the zones', never faded)
     terrainRoot = Layer(canvas, base + 8)
     cityRoot = Layer(canvas, base + 9)          -- its cities: + 1
-    caveRoot = Layer(canvas, base + 10)         -- the land dimmed under the caves; the caves: + 1
-    caveDim = caveRoot:CreateTexture(nil, "BACKGROUND")
-    caveDim:SetColorTexture(0.05, 0.035, 0.02, 1)
+    Art.InitCaves(Layer(canvas, base + 10))     -- the land dimmed under the caves; the caves: + 1
     Tiles(worldFrame, ns.WORLD, "BACKGROUND", 0)
     for id, d in pairs(ns.MAPS) do
         if d[1] == "continent" then
@@ -618,7 +398,7 @@ function Art.Update()
     end
     local terrainA = ns.Opt("minimap") and Smooth(11, 18, z) or 0
     UpdateTerrain(left, top, right, bottom, terrainA)
-    UpdateCaves(vl, vt, vr, vb, left, top, right, bottom)
+    Art.UpdateCaves(vl, vt, vr, vb, left, top, right, bottom)
 end
 
 -- the zoom at which the minimap's terrain is fully in (for the options' text)
@@ -634,8 +414,7 @@ local function ApplyAll()
 end
 
 ns.On("MAP_EXPLORATION_UPDATED", function()
-    wipe(exploredCache)
-    wipe(exactCache)
+    Art.ForgetExploration()
     ApplyAll()
     if ns.Opt("hideUnexploredIcons") then ns.Pins.UpdateAll() end
 end)
@@ -651,8 +430,6 @@ ns.On("ZMAP_OPTION", function(key)
 end)
 
 ns.On("ZMAP_SHOW", function()
-    -- exploration may have changed while the map was closed
-    wipe(exploredCache)
-    wipe(exactCache)
+    Art.ForgetExploration()   -- (it may have changed while the map was closed)
     ApplyAll()
 end)

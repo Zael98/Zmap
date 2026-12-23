@@ -57,6 +57,8 @@ Data\QuestText\zhTW.lua
 
 Geo.lua
 Art.lua
+Exploration.lua
+CaveArt.lua
 Pins.lua
 Map.lua
 
@@ -66,9 +68,14 @@ Modules\Player.lua
 Modules\Group.lua
 Modules\Guild.lua
 Modules\Arrow.lua
+Modules\Dialogs.lua
 Modules\Waypoints.lua
+Modules\PinSharing.lua
+Modules\TomTom.lua
 Modules\Corpse.lua
 Modules\Flights.lua
+Modules\FlightTimer.lua
+Modules\FlightAdvice.lua
 Modules\Journal.lua
 Modules\Dungeons.lua
 Modules\Transports.lua
@@ -83,6 +90,8 @@ Modules\QuestPanel.lua
 Modules\Rares.lua
 Modules\Townsfolk.lua
 Modules\Dungeon.lua
+Modules\Battleground.lua
+Modules\DungeonYou.lua
 Modules\Caves.lua
 Modules\Minimap.lua
 Modules\HandyNotes.lua
