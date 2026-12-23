@@ -684,6 +684,7 @@ end
 function D.Open(inst, name, floorIndex)
     local d = Data(inst)
     if not d or not ns.Map.Frame() then return false end
+    ns.Fire("ZMAP_CLICK")   -- (as a click elsewhere: what hangs from a mark closes)
     if not view then Create(ns.Map.Frame().viewport) end
     current = { inst = inst, name = name or "" }
     current.journal = ns.Journal.Page(ns.Journal.EnglishName(inst), name)

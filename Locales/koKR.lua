@@ -137,6 +137,8 @@ ns.LOCALES.KO = {
     LAYER_GROUP_GATHER = "채집", LAYER_GROUP_MINIMAP = "미니맵",
     OPT_RARE_ALERT = "희귀 몹 알림", RARE_SEEN = "희귀: %s", RARE_SEEN_BY = "희귀: %s (%s님이 발견)",
     RARE_SEEN_AGO = "%d분 전 발견",
+    RARE_LOOT = "전용 전리품", RARE_LOOT_HINT = "클릭: 전용 전리품 (%d)", RARE_LOOT_SHARED = "다른 희귀 몹도 드롭",
+    RARE_NO_LOOT = "알려진 전용 전리품이 없습니다.",
     FLY = "비행", FLIGHT_ADVICE = "%s: |cffffd100%s|r(으)로 비행 (~%s, 이후 이동 포함)",
     FLIGHT_ADVICE_LAND = "여기서 %s까지는 육로가 더 빠릅니다",
     QUEST_BUY = "퀘스트에 필요한 물품 판매", QUEST_REACH = "이곳에 도착하기",

@@ -407,8 +407,20 @@ local function NpcClick(pin, button)
     end
 end
 
-function rares:Tooltip(pin, tip) NpcTooltip(pin, tip) end
-function rares:OnClick(pin, button) NpcClick(pin, button) end
+function rares:Tooltip(pin, tip)
+    NpcTooltip(pin, tip)
+    local items = ns.RareLootCount(pin.npc)
+    if items > 0 then tip:AddLine(L.RARE_LOOT_HINT:format(items), 0.6, 0.6, 0.6) end
+end
+
+-- a click: what only it drops (RareLoot.lua)
+function rares:OnClick(pin, button)
+    if button == "LeftButton" and not IsControlKeyDown() then
+        ns.ShowRareLoot(pin.npc, N.Name(pin.npc), pin.m, pin.x, pin.y)
+    else
+        NpcClick(pin, button)
+    end
+end
 
 -- the NPC the search went to: a mark on every place it stands, until the next search
 local found = ns.Pins.New("found", { level = 96, size = 26 })

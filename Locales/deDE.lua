@@ -137,6 +137,8 @@ ns.LOCALES.DE = {
     LAYER_GROUP_GATHER = "Sammeln", LAYER_GROUP_MINIMAP = "Minikarte",
     OPT_RARE_ALERT = "Mich vor seltenen Gegnern warnen", RARE_SEEN = "Selten: %s", RARE_SEEN_BY = "Selten: %s (gesehen von %s)",
     RARE_SEEN_AGO = "Vor %d Min. gesehen",
+    RARE_LOOT = "Exklusive Beute", RARE_LOOT_HINT = "Klick: exklusive Beute (%d)",
+    RARE_LOOT_SHARED = "auch bei anderen", RARE_NO_LOOT = "Keine exklusive Beute bekannt.",
     FLY = "Fliegen", FLIGHT_ADVICE = "Für %s flieg nach |cffffd100%s|r (~%s mit dem Rest des Weges)",
     FLIGHT_ADVICE_LAND = "%s ist von hier über Land schneller",
     QUEST_BUY = "Verkauft, was die Quest verlangt", QUEST_REACH = "Hierhin gelangen",

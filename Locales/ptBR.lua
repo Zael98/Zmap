@@ -137,6 +137,8 @@ ns.LOCALES.PT = {
     LAYER_GROUP_GATHER = "Coleta", LAYER_GROUP_MINIMAP = "Minimapa",
     OPT_RARE_ALERT = "Avisar-me de raros", RARE_SEEN = "Raro: %s", RARE_SEEN_BY = "Raro: %s (visto por %s)",
     RARE_SEEN_AGO = "Visto há %d min",
+    RARE_LOOT = "Saque exclusivo", RARE_LOOT_HINT = "Clique: saque exclusivo (%d)",
+    RARE_LOOT_SHARED = "outros raros também", RARE_NO_LOOT = "Nenhum saque exclusivo conhecido.",
     FLY = "Voar", FLIGHT_ADVICE = "Para %s, voe até |cffffd100%s|r (~%s com o trajeto final)",
     FLIGHT_ADVICE_LAND = "Daqui, %s é mais rápido por terra",
     QUEST_BUY = "Vende o que a missão pede", QUEST_REACH = "Chegue aqui",

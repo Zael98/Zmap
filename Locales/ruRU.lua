@@ -137,6 +137,8 @@ ns.LOCALES.RU = {
     LAYER_GROUP_GATHER = "Сбор", LAYER_GROUP_MINIMAP = "Мини-карта",
     OPT_RARE_ALERT = "Предупреждать о редких", RARE_SEEN = "Редкий: %s", RARE_SEEN_BY = "Редкий: %s (заметил %s)",
     RARE_SEEN_AGO = "Замечен %d мин назад",
+    RARE_LOOT = "Особая добыча", RARE_LOOT_HINT = "Щелчок: особая добыча (%d)",
+    RARE_LOOT_SHARED = "и у других редких", RARE_NO_LOOT = "Особая добыча неизвестна.",
     FLY = "Лететь", FLIGHT_ADVICE = "До %s летите в |cffffd100%s|r (~%s с дорогой после)",
     FLIGHT_ADVICE_LAND = "Отсюда до %s быстрее по земле",
     QUEST_BUY = "Продаёт то, что нужно для задания", QUEST_REACH = "Доберитесь сюда",
