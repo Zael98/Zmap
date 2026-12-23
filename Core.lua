@@ -116,12 +116,6 @@ ns.DEFAULTS = {
     flightTimer = true,       -- a timer while you fly
 }
 
-local function Merge(dst, defaults)
-    for k, v in pairs(defaults) do
-        if dst[k] == nil then dst[k] = v end
-    end
-end
-
 function ns.Opt(key)
     local v = ns.db and ns.db.opt[key]
     if v == nil then return ns.DEFAULTS[key] end
@@ -138,8 +132,10 @@ ns.On("ADDON_LOADED", function(name)
     ZmapDB = type(ZmapDB) == "table" and ZmapDB or {}
     ZmapCharDB = type(ZmapCharDB) == "table" and ZmapCharDB or {}
     local db = ZmapDB
-    db.opt = db.opt or {}
-    Merge(db.opt, ns.DEFAULTS)
+    db.opt = db.opt or {}              -- what you set yourself, where it differs from the defaults (ns.Opt)
+    for key, value in pairs(db.opt) do
+        if value == ns.DEFAULTS[key] then db.opt[key] = nil end   -- (up to 1.7.13 every default was stored too)
+    end
     db.pins = db.pins or {}            -- [id] = { m = uiMapID, x, y, name, note, color, t }
     db.nodes = db.nodes or {}          -- [uiMapID] = { { x, y, kind, name, n (times seen), t, by } }
     db.folk = db.folk or {}            -- [key] = { m, x, y, kind, name, sub, t, by }
@@ -151,12 +147,13 @@ ns.On("ADDON_LOADED", function(name)
 end)
 
 -- Questie shows quests on the minimap, on the nameplates and in the NPCs' tooltips too: with it installed, Zmap's
--- own are turned off the first time (each one you never set yourself), and it says so; Options turns them back on
+-- own are turned off the first time (each one you never set yourself), and it says so; Options turns them back on.
+-- (Up to 1.7.13 none ever was: the stored defaults passed for your own settings. Hence the new flag.)
 local QUESTIE_SHOWS = { "minimapQuests", "questPlates", "questTooltips" }
 local function QuestieOverlap()
     local loaded = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Questie")
-    if not loaded or ns.db.questieSeen then return end
-    ns.db.questieSeen = true
+    if not loaded or ns.db.questieOverlap then return end
+    ns.db.questieOverlap, ns.db.questieSeen = true, nil
     local changed = false
     for _, key in ipairs(QUESTIE_SHOWS) do
         if ns.db.opt[key] == nil then
