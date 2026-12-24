@@ -361,8 +361,9 @@ do   -- (with only what Blizzard lacks: the game's, and the data's elsewhere, wh
     Set("dataGaps", true)
     local here, x, y = Where(), STATE.player.wx, STATE.player.wy
     STATE.player.wx, STATE.player.wy = Geo.ToYards(0, Geo.ToWorld(1426, 0.5, 0.5))
-    OUT(("only what it lacks: in Elwynn -> %s, in Dun Morogh -> %s there; search %d"):format(here,
-        QM.Next(33).m == 1426 and "data" or "the game's", Found()))
+    local found = Found()   -- (the data's spawns where the game shows none: fewer than all of them, more than one)
+    OUT(("only what it lacks: in Elwynn -> %s, in Dun Morogh -> %s there; search fewer %s"):format(here,
+        QM.Next(33).m == 1426 and "data" or "the game's", tostring(found > 1 and found < manyFound)))
     STATE.player.wx, STATE.player.wy = x, y
     Set("dataGaps", false)
 end

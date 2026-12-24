@@ -1,5 +1,25 @@
 # Zmap
 
+## 1.7.14 — Forever's new places, Blizzard's quests and map pin, the layers split up
+
+Most of this release was contributed by DomDashSix (boktai1000 on GitHub). Thank you!
+
+- **Entrances of Forever's dungeons and raids**, Naxxramas, Uldaman's back entrance and a door for each wing of Dire Maul. The Sunken Temple and Stratholme's gates are where they belong. Zephras Isle, Riverglades, Shen'dralas and Mount Hyjal show their levels.
+- **The boat between Tanaris and Riverglades**, the Deeprun Tram's doors and the portals to Darnassus and (High Order Skyborne) Stormwind are on the map and in the route planner. Ctrl+click on one goes there.
+- **Boats, zeppelins and airships** have the red dotted lines of the game's loading screens, from dock to dock and round the coasts, not over the land. The route planner's line goes the same way.
+- **The layers are split up**: flights, transport and whose transport are groups of their own, and druid flights and the Skyborne portal have their own switches.
+- **Transmogrifiers** are a type of townsfolk with their own icon, and the search finds them.
+- **Click a rare** to see its exclusive loot, with the game's tooltips. Shift+click links an item, Ctrl+click tries it on.
+- **Quests that are not active yet** (Ahn'Qiraj war effort, Scourge Invasion, Attunement to the Core...) are off the map until they open. The new layer "Quests not active yet" shows them, group by group.
+- **Blizzard's quest locations** (new layer, off by default): quests the game places itself show its mark and its shaded area instead of the data's marks. A click on a quest's mark tracks it, on the minimap too.
+- **Blizzard's map pin** has its own layer next to Zmap's pins: put, move, track and delete it on Zmap, and Zmap's arrow gives it back when it is done.
+- The search answers about ten times faster, and Zmap loads only the quest texts in your language.
+- Low-level quests and level colours follow the game's own range (5 levels at level 60, not 8).
+- Fixed: with Questie installed, Zmap's own quest marks on the minimap, on nameplates and in tooltips never turned off, so quests showed twice.
+- Fixed: the "Blizzard map" button in combat closed Zmap and opened nothing. The game does not let addons open its map in combat: the button now says so and leaves Zmap open.
+- Fixed: the daily data update stopped with Questie 12.19 and later.
+- Data from Forever build 1.60.1.71309 and Questie bundle v12.22.0+v1.1.16.
+
 ## 1.7.13 — You inside dungeons, Forever's boats, OpenMap guildmates, highlighted unexplored areas
 
 - **Your arrow inside dungeons** with **Dungeon Maps Navigation (DungeonNav)** installed: the dungeon's map shows where DungeonNav works out you are, and goes to the floor that holds you (a floor you pick stays for a while). Without DungeonNav nothing changes; its own option to locate you is followed.

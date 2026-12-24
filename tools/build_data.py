@@ -451,7 +451,8 @@ TRANSPORTS = {   # path: kind, faction, name (the key), the areas of its stops i
 # LoadingScreenTaxiSplines has the points in between, on that map (y up), for each leg of a path over the open sea; the
 # leg that leaves the path's piece i is leg i. A line back and forth is drawn in one direction, the first:
 BACK = {241, 301, 302}   # ... but these in the other: less of it is over the land
-# The points (u, v on 947) of the legs the table has none for, laid by hand clear of the coasts; the airships' go to
+# The points (u, v on 947) of the legs the table has none for, or whose loading screen does not fit Azeroth's map (the
+# routes Forever added: their splines end far from the docks), laid by hand clear of the coasts; the airships' go to
 # the isle, which is where ISLES puts it. Auberdine's boats leave together.
 AUBERDINE = ((0.176, 0.248), (0.202, 0.212), (0.286, 0.163), (0.335, 0.171))
 SEA_WAYS = {
@@ -515,7 +516,8 @@ def build_sailings(pid, pieces, docks, splines, transforms):
     out = []
     for a, b in legs:
         if piece[a] != piece[b]:
-            way = splines.get((pid, piece[a])) or SEA_WAYS.get((pid, piece[a]), ())
+            # (laid by hand first: the loading screens of Forever's own routes are not drawn on Azeroth's map)
+            way = SEA_WAYS.get((pid, piece[a])) or splines.get((pid, piece[a]), ())
             # (the table's own ends are the docks)
             way = [p for p in way if all(math.dist(p, on_map(*docks[i])) > 0.012 for i in (a, b))]
         else:

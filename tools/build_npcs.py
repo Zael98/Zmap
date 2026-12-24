@@ -172,6 +172,15 @@ def questie_release():
     return json.loads(fetch("https://api.github.com/repos/Questie/Questie/releases/latest", CACHE / "questie" / "release.json"))
 
 
+def questie_zip():
+    """The zip of the latest Questie release, as cached (by its own name: "v12.9" must not win over "v12.22")."""
+    asset = next(a for a in questie_release()["assets"] if a["name"].endswith(".zip"))
+    path = CACHE / "questie" / asset["name"]
+    if not path.exists():
+        fetch(asset["browser_download_url"], path)
+    return path
+
+
 def questie_toc():
     """The Forever QuestieDB's TOC (its data), from the latest Questie release."""
     path = CACHE / "questie" / "QuestieDB_Forever.toc"
@@ -455,8 +464,7 @@ def questie_blacklist():
     Forever: Era content. ({questID} left out, {questID} it only hides on the map: kept, they may be in your log)
     Those that wait for a later phase or for the Scourge Invasion are not among them."""
     from lupa import lua51
-    zips = sorted((CACHE / "questie").glob("Questie-*.zip"))
-    with zipfile.ZipFile(zips[-1]) as z:
+    with zipfile.ZipFile(questie_zip()) as z:
         src = z.read("Questie/Database/Corrections/QuestieQuestBlacklist.lua").decode("utf-8")
     L = lua51.LuaRuntime(unpack_returned_tuples=True)
     L.execute("""
@@ -516,8 +524,7 @@ def quest_content():
     They stay in Data/Quests.lua; Zmap keeps them off the map until they open (Modules/QuestContent.lua)."""
     from lupa import lua51
     folder = "Questie/Database/Corrections/"
-    zips = sorted((CACHE / "questie").glob("Questie-*.zip"))
-    with zipfile.ZipFile(zips[-1]) as z:
+    with zipfile.ZipFile(questie_zip()) as z:
         phases, forever, blacklist = (z.read(folder + name).decode("utf-8") for name in (
             "ContentPhases/ContentPhases.lua", "ContentPhases/Forever.lua", "QuestieQuestBlacklist.lua"))
     L = lua51.LuaRuntime(unpack_returned_tuples=True)
