@@ -153,6 +153,7 @@ ns.LOCALES.KO = {
     FOLK_TYPE_supplies = "전문 기술 재료", FOLK_TYPE_reagents = "재료와 독",
     FOLK_TYPE_goods = "잡화와 가방", FOLK_TYPE_othervendor = "기타 상인", FOLK_TYPE_mailbox = "우체통",
     FOLK_TYPE_smith = "모루와 용광로", FOLK_TYPE_stone = "만남의 돌",
+    FOLK_TYPE_transmog = "형상변환사", FOLK_transmog = "형상변환사", SERVICE_transmog = "형상변환",
     DIAG_TITLE = "Zmap 진단 (Ctrl+A, Ctrl+C로 복사)",
     WELCOME = "이제 M은 Zmap을 엽니다. Zmap을 쓰는 길드원은 지도에서 나를 봅니다 (/zmap options에서 끌 수 있음).",
 }

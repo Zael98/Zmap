@@ -18,6 +18,8 @@ local IsSecret = issecretvalue or function() return false end
 -- N.OnLearn(id), when set (the search), hears of each name learned
 local function Has(flags, i) return math.floor(flags / 2 ^ (i - 1)) % 2 == 1 end
 
+local TRANSMOG = "Transmogrifier"   -- (no flag of the data says so: the title does)
+
 function N.Services(id)
     local d = NPCS[id]
     local out = {}
@@ -25,6 +27,7 @@ function N.Services(id)
         for i, s in ipairs(SERVICES) do
             if Has(d[3], i) then out[#out + 1] = s end
         end
+        if d[2] == TRANSMOG then out[#out + 1] = "transmog" end
     end
     return out
 end
@@ -299,6 +302,7 @@ local ORDER = { "innkeeper", "banker", "auctioneer", "stable", "spirit", "traine
 function N.Kind(id)
     local d = NPCS[id]
     if not d then return end
+    if d[2] == TRANSMOG then return "transmog" end
     for _, kind in ipairs(ORDER) do
         for i, s in ipairs(SERVICES) do
             if s == kind and Has(d[3], i) then

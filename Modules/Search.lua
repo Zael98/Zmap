@@ -199,7 +199,8 @@ local function Dynamic()
         local npc = tonumber(key:match(":(%d+)$"))
         if not (npc and ((ns.NPCS and ns.NPCS[npc]) or met[npc])) then
             local u, v = Geo.ToWorld(f.m, f.x, f.y)
-            Add(Entry("folk", f.name, (f.sub or L["FOLK_" .. f.kind]) .. " · " .. Geo.Name(f.m), u, v, 14, ns.FOLK_ICONS[f.kind]))
+            Add(Entry("folk", f.name, (f.sub or L["FOLK_" .. f.kind]) .. " · " .. Geo.Name(f.m), u, v, 14,
+                ns.FOLK_ICONS[f.kind], ns.FOLK_ATLASES[f.kind]))
         end
     end
     local seen = {}

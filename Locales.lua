@@ -161,6 +161,7 @@ local EN = {
     FOLK_TYPE_supplies = "Profession supplies", FOLK_TYPE_reagents = "Reagents and poisons",
     FOLK_TYPE_goods = "General goods and bags", FOLK_TYPE_othervendor = "Other vendors", FOLK_TYPE_mailbox = "Mailboxes",
     FOLK_TYPE_smith = "Anvils and forges", FOLK_TYPE_stone = "Meeting stones", DIAG_TITLE = "Zmap diagnostics (Ctrl+A, Ctrl+C to copy)",
+    FOLK_TYPE_transmog = "Transmogrifiers", FOLK_transmog = "Transmogrifier", SERVICE_transmog = "Transmogrification",
     -- first login
     WELCOME = "M now opens Zmap. Your guildmates with Zmap will see you on their map (/zmap options to turn it off).",
 }
@@ -318,6 +319,7 @@ local ES = {
     FOLK_TYPE_supplies = "Suministros de profesión", FOLK_TYPE_reagents = "Componentes y venenos",
     FOLK_TYPE_goods = "Provisiones y bolsas", FOLK_TYPE_othervendor = "Otros vendedores", FOLK_TYPE_mailbox = "Buzones",
     FOLK_TYPE_smith = "Yunques y forjas", FOLK_TYPE_stone = "Piedras de encuentro", DIAG_TITLE = "Diagnóstico de Zmap (Ctrl+A, Ctrl+C para copiar)",
+    FOLK_TYPE_transmog = "Transfiguradores", FOLK_transmog = "Transfigurador", SERVICE_transmog = "Transfiguración",
     WELCOME = "M abre ahora Zmap. Quien use Zmap en tu hermandad te verá en su mapa (/zmap opciones para desactivarlo).",
 }
 

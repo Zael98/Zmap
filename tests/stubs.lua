@@ -467,7 +467,7 @@ Enum = {
     UIMapType = { Cosmic = 0, World = 1, Continent = 2, Zone = 3, Dungeon = 4, Micro = 5, Orphan = 6 },
     FlightPathState = { Current = 0, Reachable = 1, Unreachable = 2 },
     PlayerInteractionType = { Gossip = 3, Merchant = 5, TaxiNode = 6, Trainer = 7, Banker = 8, MailInfo = 17,
-        SpiritHealer = 18, Binder = 20, Auctioneer = 21, StableMaster = 22 },
+        SpiritHealer = 18, Binder = 20, Auctioneer = 21, StableMaster = 22, Transmogrifier = 24 },
 }
 
 ChatFrameUtil = {

@@ -153,6 +153,8 @@ ns.LOCALES.PT = {
     FOLK_TYPE_supplies = "Suprimentos de profissão", FOLK_TYPE_reagents = "Reagentes e venenos",
     FOLK_TYPE_goods = "Mercadorias e bolsas", FOLK_TYPE_othervendor = "Outros vendedores", FOLK_TYPE_mailbox = "Caixas de correio",
     FOLK_TYPE_smith = "Bigornas e forjas", FOLK_TYPE_stone = "Pedras de Encontro",
+    FOLK_TYPE_transmog = "Transmogrificadores", FOLK_transmog = "Transmogrificador",
+    SERVICE_transmog = "Transmogrificação",
     DIAG_TITLE = "Diagnóstico do Zmap (Ctrl+A, Ctrl+C para copiar)",
     WELCOME = "M agora abre o Zmap. Seus colegas de guilda com Zmap verão você no mapa deles (/zmap options para desativar).",
 }

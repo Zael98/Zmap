@@ -154,6 +154,8 @@ ns.LOCALES.DE = {
     FOLK_TYPE_supplies = "Berufsbedarf", FOLK_TYPE_reagents = "Reagenzien und Gifte",
     FOLK_TYPE_goods = "Gemischtwaren und Taschen", FOLK_TYPE_othervendor = "Andere Händler", FOLK_TYPE_mailbox = "Briefkästen",
     FOLK_TYPE_smith = "Ambosse und Schmieden", FOLK_TYPE_stone = "Versammlungssteine",
+    FOLK_TYPE_transmog = "Transmogrifizierer", FOLK_transmog = "Transmogrifizierer",
+    SERVICE_transmog = "Transmogrifikation",
     DIAG_TITLE = "Zmap-Diagnose (Strg+A, Strg+C zum Kopieren)",
     WELCOME = "M öffnet jetzt Zmap. Deine Gildenmitglieder mit Zmap sehen dich auf ihrer Karte (/zmap options zum Abschalten).",
 }
