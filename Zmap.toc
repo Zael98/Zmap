@@ -78,6 +78,7 @@ Modules\Flights.lua
 Modules\Journal.lua
 Modules\Dungeons.lua
 Modules\Transports.lua
+Modules\Sailings.lua
 Modules\Quests.lua
 Modules\Gather.lua
 Modules\GatherRoute.lua

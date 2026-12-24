@@ -124,7 +124,7 @@ for _, p in ipairs(d) do
 end
 OUT(("dungeons: %d entrances, forever one %s, level text %s"):format(#d, tostring(forever), tostring(dm)))
 local lines, docks = 0, #PINS("transports")
-for _, w in ipairs(ALL_WIDGETS) do if w.kind == "Line" and w.shown then lines = lines + 1 end end
+for _, w in ipairs(ALL_WIDGETS) do if w.parent == PROVIDER("sailings").frame and w.shown then lines = lines + 1 end end   -- (dots)
 OUT(("transports: lines %d, docks %d"):format(lines, docks))
 local lo, hi = ZNS.ZoneLevels(2548)
 OUT(("levels: Riverglades %s-%s"):format(tostring(lo), tostring(hi)))
