@@ -58,9 +58,9 @@ View(0.5, 0.5, 1)
 OUT("the whole world: dots " .. #Dots())
 View(0.5, 0.5, 1.5)
 OUT(("alliance: dots %d, other lines %d"):format(#Dots(), #Lines()))
-ZNS.SetOpt("transports", false)
-OUT("layer off: dots " .. #Dots())
-ZNS.SetOpt("transports", true)
+for _, key in ipairs({ "boats", "zeppelins", "airships" }) do ZNS.SetOpt(key, false) end
+OUT("layers off: dots " .. #Dots())
+for _, key in ipairs({ "boats", "zeppelins", "airships" }) do ZNS.SetOpt(key, true) end
 
 -- the boats to Auberdine round Kalimdor in the north: nothing of them in the straight way's middle; and they share
 -- their row of dots: none on another
@@ -76,9 +76,10 @@ OUT(("north of kalimdor: dots %s, on another %d; across ashenvale: %d"):format(t
 
 -- every route by itself: from its first dock to its last, a dot at one end and one near the other
 local missing = 0
+ZNS.SetOpt("horde", true)
 View(0.5, 0.5, 1.31)
 for _, t in ipairs(all) do
-    if t[2] ~= "H" then
+    do
         Only({ t })
         View(0.5, 0.5, 1.31)
         for _, leg in ipairs(ZNS.SAILINGS[t[3]] or {}) do
@@ -123,6 +124,7 @@ local u2, v2 = At(one[5][2])
 OUT(("no line known: dots %s, one in the middle %s"):format(tostring(#Dots() > 20), tostring(Near(Dots(), (u + u2) / 2, (v + v2) / 2, 10) > 0)))
 Only(all)
 
+ZNS.char.travel = nil   -- (each faction as it comes)
 -- the horde: its zeppelins, not the alliance's boats
 STATE.player.faction = "Horde"
 View(0.5, 0.5, 1.3)

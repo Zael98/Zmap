@@ -88,6 +88,17 @@ end
 -- Saved settings
 --------------------------------------------------------------------------------------------------------------
 
+-- each character's own choice, as what fits depends on who it is; until it makes one:
+local function Of(faction) return function() return UnitFactionGroup("player") == faction end end
+local PERSONAL = {
+    alliance = Of("Alliance"), horde = Of("Horde"),             -- whose boats, zeppelins... the map shows
+    neutral = function() return true end,
+    otherFlights = function() return false end,                 -- the other faction's flight masters
+    druidFlights = function() return select(2, UnitClass("player")) == "DRUID" end,
+    racePortal = function() return select(3, UnitRace("player")) == ns.HIGH_ORDER end,
+}
+ns.HIGH_ORDER = 95   -- (the High Order Skyborne's race ID)
+
 ns.DEFAULTS = {
     replaceMap = true,        -- M opens Zmap instead of Blizzard's map
     replaceQuestLog = true,   -- L opens Zmap's quest log instead of Blizzard's map
@@ -108,7 +119,8 @@ ns.DEFAULTS = {
     fadeAlpha = 0.55,
     -- layers
     gamePin = true,           -- Blizzard's own map pin (pins: Zmap's)
-    labels = true, levels = true, flights = true, dungeons = true, transports = true,
+    labels = true, levels = true, flights = true, dungeons = true,
+    boats = true, zeppelins = true, airships = true, tram = true, portals = true,
     quests = true, group = true, guild = true, pins = true, herbs = false, ore = false, fishPools = true, handynotes = true, townsfolk = true, rares = true,
     available = true, trivial = false, repeatable = false, trackedOnly = false, gameAreas = false, gameTracks = "off", dataMarks = "areas", dataGaps = false, minimapPins = true, harmonize = false, folkMine = true, rareAlert = true, caves = true,
     -- sharing (only with Zmap users of your guild or group)
@@ -121,13 +133,23 @@ ns.DEFAULTS = {
 }
 
 function ns.Opt(key)
+    if PERSONAL[key] then
+        local chosen = ns.char and ns.char.travel and ns.char.travel[key]
+        if chosen ~= nil then return chosen end
+        return PERSONAL[key]()
+    end
     local v = ns.db and ns.db.opt[key]
     if v == nil then return ns.DEFAULTS[key] end
     return v
 end
 
 function ns.SetOpt(key, value)
-    ns.db.opt[key] = value
+    if PERSONAL[key] then
+        ns.char.travel = ns.char.travel or {}
+        ns.char.travel[key] = value
+    else
+        ns.db.opt[key] = value
+    end
     ns.Fire("ZMAP_OPTION", key, value)
 end
 
@@ -145,6 +167,10 @@ ns.On("ADDON_LOADED", function(name)
     db.folk = db.folk or {}            -- [key] = { m, x, y, kind, name, sub, t, by }
     db.flights = db.flights or {}      -- ["from-to"] = seconds, measured
     db.window = db.window or {}
+    if db.opt.transports == false then   -- (one switch for all of them, up to 1.7.13)
+        for _, key in ipairs({ "boats", "zeppelins", "airships", "tram", "portals" }) do db.opt[key] = false end
+    end
+    db.opt.transports = nil
     ns.db = db
     ns.char = ZmapCharDB
     ns.Fire("ZMAP_DB")

@@ -442,8 +442,8 @@ TRANSPORTS = {   # path: kind, faction, name (the key), the areas of its stops i
     301: ("zeppelin", "H", "Undercity - Grom'gol", (1497, 117)),
     302: ("zeppelin", "H", "Orgrimmar - Undercity", (1637, 1497)),
     303: ("boat", "A", "Feathermoon Stronghold - Feralas", (1116, 357)),
-    11398: ("airship", "N", "Dalaran - Valanaar Skydocks", (279, 16628)),
-    11457: ("airship", "N", "Mulgore - Valanaar Skydocks", (215, 16628)),
+    11398: ("airship", "A", "Dalaran - Valanaar Skydocks", (279, 16628)),
+    11457: ("airship", "H", "Mulgore - Valanaar Skydocks", (215, 16628)),
 }
 
 

@@ -1,12 +1,12 @@
 -- The lines of the boats, zeppelins and airships, from dock to dock, as the game's own loading screens draw them: red
--- dots along a smooth curve, over the open sea the same one (Data/Places.lua's ns.SAILINGS). Transports.lua adds yours.
+-- dots along a smooth curve, over the open sea the same one (Data/Places.lua's ns.SAILINGS). Transports.lua adds those shown.
 local _, ns = ...
 local Geo = ns.Geo
 local W, H = Geo.W, Geo.H
 local S = {}
 ns.Sailings = S
 
-local P = ns.Pins.New("sailings", { level = 1, option = "transports", minZoom = 1.3, cull = true, zoomRefresh = true })
+local P = ns.Pins.New("sailings", { level = 1, minZoom = 1.3, cull = true, zoomRefresh = true })
 
 local DOT = "Interface\\Glues\\LoadingScreens\\DynamicElements"   -- the loading screen's own (its dot: lower left)
 local SIZE = 9          -- pixels a dot takes on screen (a good half of it red, the rest its shadow)
@@ -67,6 +67,7 @@ end
 -- the lines on the map: { { x, y, how far along it } (world units), ... } each
 local ways = {}
 function S.Clear() wipe(ways) end
+function S.Update() P:Update() end
 
 function S.Add(line)
     if not line.way then
