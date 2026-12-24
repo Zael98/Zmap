@@ -5,6 +5,7 @@
                     forges, meeting stones, and the objects quests use
   Data/Quests.lua   quests: who gives and takes them, level, races, classes, prerequisites, and where their
                     objectives are (mobs, objects, the mobs and objects that drop the items asked for)
+  Data/QuestContent.lua  the quests of raids and events that Forever has not opened yet
 
 Sources:
   * QuestieDB's Forever database (from the latest Questie release on GitHub; Questie is GPL-3.0). Its data is
@@ -26,6 +27,7 @@ import re
 import ssl
 import struct
 import sys
+import textwrap
 import time
 import urllib.request
 import zipfile
@@ -500,6 +502,56 @@ def quest_rules(row):
     return rules
 
 
+# The quests of content that Forever has not opened: the key of each group, the instance map it is named after (else
+# Locales.lua's CONTENT_<key>), and the comment that Questie's list of Forever's phases has over them
+CONTENT = [
+    ("mc", 409, "Molten Core"), ("bwl", 469, "BWL"), ("zg", 309, "Zul'Gurub"), ("dragons", None, "Emerald Dragons"),
+    ("silithus", None, "Silithus"), ("aq", None, "AQ"), ("naxx", 533, "Naxxramas"), ("pvp", None, "Silithus/EPL PvP"),
+]
+
+
+def quest_content():
+    """The quests of raids and events that Forever has not opened yet, by what they wait for, as Questie has them (the
+    phases after its activePhases.Forever, Ahn'Qiraj's war effort and the Scourge Invasion): [(key, instance, [questID])].
+    They stay in Data/Quests.lua; Zmap keeps them off the map until they open (Modules/QuestContent.lua)."""
+    from lupa import lua51
+    folder = "Questie/Database/Corrections/"
+    zips = sorted((CACHE / "questie").glob("Questie-*.zip"))
+    with zipfile.ZipFile(zips[-1]) as z:
+        phases, forever, blacklist = (z.read(folder + name).decode("utf-8") for name in (
+            "ContentPhases/ContentPhases.lua", "ContentPhases/Forever.lua", "QuestieQuestBlacklist.lua"))
+    L = lua51.LuaRuntime(unpack_returned_tuples=True)
+    L.execute("""
+        Questie = setmetatable({ IsForever = true, Debug = function() end }, { __index = function() return false end })
+        local modules = {}
+        local function Module(_, name) modules[name] = modules[name] or {} return modules[name] end
+        QuestieLoader = { CreateModule = Module, ImportModule = Module }
+    """)
+    for source in (phases, forever, blacklist):
+        L.execute(source)
+    waiting, effort, invasion, invaded = L.execute("""
+        local phases, list = QuestieLoader:ImportModule("ContentPhases"), QuestieLoader:ImportModule("QuestieQuestBlacklist")
+        return phases.BlacklistForeverQuestsByPhase({}, phases.activePhases.Forever), list.AQWarEffortQuests, list.InvasionQuests,
+            phases.IsInvasionActive.Forever
+    """)
+    groups = {"wareffort": {int(k) for k in effort.keys()}}
+    if not invaded:
+        groups["invasion"] = {int(k) for k in invasion.keys()} - groups["wareffort"]
+    taken = set().union(*groups.values())
+    # the phases' quests are one table each, under a comment for each content
+    keys, over, comment = {text: key for key, _, text in CONTENT}, {}, None
+    for line in forever.splitlines():
+        quest = re.match(r"\s+\[(\d+)\] = true", line)
+        if quest:
+            over.setdefault(int(quest[1]), comment)
+        elif re.match(r"\s+--\s*(?!\[)\S", line):
+            comment = line.strip().lstrip("-").strip()
+    for qid in {int(k) for k in waiting.keys()} - taken:
+        groups.setdefault(keys.get(over.get(qid), "other"), set()).add(qid)   # (other: a comment not in CONTENT)
+    order = [("wareffort", None), ("invasion", None), *((key, inst) for key, inst, _ in CONTENT), ("other", None)]
+    return [(key, inst, sorted(groups[key])) for key, inst in order if groups.get(key)]
+
+
 def build_quests(npcs):
     items = entities("Item")
     quests = {}
@@ -679,6 +731,19 @@ def write_quests(quests):
     (ROOT / "Data" / "Quests.lua").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def write_quest_content(content):
+    names = build_data.names_by_locale("Map", key="MapName_lang")
+    lines = [header() + "local _, ns = ...", "",
+             "-- quests of raids and events that Forever has not opened yet, by what they wait for: { key, quests, names = the",
+             "-- instance's (else Locales.lua's CONTENT_<key>) }",
+             "ns.QUEST_CONTENT = {"]
+    for key, inst, quests in content:
+        lines.append(f'    {{ key = "{key}",' + (f" names = {build_data.loc_names(names[str(inst)])}," if inst else "") + " quests = {")
+        lines += ["        " + row for row in textwrap.wrap(", ".join(map(str, quests)) + " } },", 112)]
+    lines.append("}")
+    (ROOT / "Data" / "QuestContent.lua").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def write_quest_texts(quests, objects=None):
     """Data/QuestText/<locale>.lua: what each quest asks in that language; a file loads only in its own client."""
     folder = ROOT / "Data" / "QuestText"
@@ -721,6 +786,9 @@ def main():
     quests, quest_objects = build_quests(npcs)
     write_quests(quests)
     print(f"quests: {len(quests)}")
+    content = quest_content()
+    write_quest_content(content)
+    print("not open yet:", ", ".join(f"{key} {len(ids)}" for key, _, ids in content))
     objects = build_objects(quest_objects)
     write_objects(objects)
     write_quest_texts(quests, objects)

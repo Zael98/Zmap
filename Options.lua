@@ -4,7 +4,8 @@ local _, ns = ...
 local L = ns.L
 
 -- what the map shows, by group: { option, its text, icon (texture, or atlas = true), needs = a profession,
---   types = unfolds into the townsfolk's types, nodes = unfolds into that profession's kinds of herb or ore }
+--   types = unfolds into the townsfolk's types, nodes = unfolds into that profession's kinds of herb or ore,
+--   content = unfolds into the raids and events that are not open yet (no option of its own) }
 local I = "Interface\\Icons\\"
 local LAYERS = {
     { "labels", "OPT_LABELS", I .. "INV_Misc_Note_01", group = "LAYER_GROUP_MAP" },
@@ -19,6 +20,7 @@ local LAYERS = {
     { "quests", "OPT_QUESTS", "QuestTurnin", atlas = true, group = "LAYER_GROUP_QUESTS" },
     { "available", "OPT_AVAILABLE", "QuestNormal", atlas = true, group = "LAYER_GROUP_QUESTS" },
     { "trivial", "OPT_TRIVIAL", "TrivialQuests", atlas = true, group = "LAYER_GROUP_QUESTS" },
+    { "questContent", "OPT_INACTIVE", I .. "INV_Misc_PocketWatch_01", content = true, group = "LAYER_GROUP_QUESTS" },
     { "repeatable", "OPT_REPEATABLE", "QuestDaily", atlas = true, group = "LAYER_GROUP_QUESTS" },
     { "objectives", "OPT_OBJECTIVES", "WhiteCircle-RaidBlips", atlas = true, color = { 1, 0.35, 0.3 }, group = "LAYER_GROUP_QUESTS" },
     { "trackedOnly", "OPT_TRACKED_ONLY", "Waypoint-MapPin-Tracked", atlas = true, group = "LAYER_GROUP_QUESTS" },
@@ -40,6 +42,7 @@ local UNEXPLORED = { "show", "dim", "hide", "mark" }
 -- (and HandyNotes' layer to whom has HandyNotes)
 local function Offered(layer)
     if layer.addon then return C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded(layer.addon) or false end
+    if layer.content then return #ns.QUEST_CONTENT > 0 end
     return not layer.needs or ns.GatherSkill(layer.needs) ~= nil
 end
 
@@ -84,7 +87,11 @@ end
 
 -- each row as its option stands: on in full colour, off greyed
 local function Paint(b)
-    if b.layer then
+    if b.layer and b.layer.content then
+        Look(b, (ns.QuestContent.Shown()))
+    elseif b.content then   -- (a raid or an event; true: the "all" row)
+        Look(b, b.content == true and select(2, ns.QuestContent.Shown()) or b.content ~= true and ns.QuestContent.IsShown(b.content))
+    elseif b.layer then
         Look(b, ns.Opt(b.layer[1]), b.layer.color)
     elseif b.option then
         Look(b, ns.Opt(b.option))
@@ -166,6 +173,7 @@ function Layout()
     local lastGroup
     for _, h in pairs(side.heads) do h:Hide() end
     for _, b in ipairs(side.subs) do b:Hide() end
+    for _, b in ipairs(side.contentSubs) do b:Hide() end
     for _, rows in pairs(side.nodeSubs) do
         for _, b in ipairs(rows) do b:Hide() end
     end
@@ -192,6 +200,12 @@ function Layout()
                 b.fold:SetTexture(open and "Interface\\Buttons\\UI-MinusButton-Up" or "Interface\\Buttons\\UI-PlusButton-Up")
                 if open then
                     for _, sub in ipairs(side.subs) do Put(sub, INDENT) end
+                end
+            elseif b.layer.content then
+                local open = ns.db.window.contentOpen
+                b.fold:SetTexture(open and "Interface\\Buttons\\UI-MinusButton-Up" or "Interface\\Buttons\\UI-PlusButton-Up")
+                if open then
+                    for _, sub in ipairs(side.contentSubs) do Put(sub, INDENT) end
                 end
             elseif b.layer.nodes then
                 local open = ns.db.window.nodesOpen and ns.db.window.nodesOpen[b.layer.nodes]
@@ -255,7 +269,7 @@ local function CreateSide(frame)
     end)
     side.list = list
 
-    side.heads, side.rows, side.subs, side.nodeSubs = {}, {}, {}, {}
+    side.heads, side.rows, side.subs, side.nodeSubs, side.contentSubs = {}, {}, {}, {}, {}
     for _, layer in ipairs(LAYERS) do
         if not side.heads[layer.group] then
             local h = list:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -266,8 +280,9 @@ local function CreateSide(frame)
         b.layer = layer
         if layer.atlas then b.icon:SetAtlas(layer[3]) else b.icon:SetTexture(layer[3]) end
         b.text:SetText(L[layer[2]])
-        if layer.types or layer.nodes then
-            -- a click unfolds its types (the townsfolk's, or the kinds of herb or ore), each turned on and off by itself
+        if layer.types or layer.nodes or layer.content then
+            -- a click unfolds its types (the townsfolk's, the kinds of herb or ore, the raids and events that are not
+            -- open yet), each turned on and off by itself
             b.fold = b:CreateTexture(nil, "OVERLAY")
             b.fold:SetSize(14, 14)
             b.fold:SetPoint("RIGHT", -4, 0)
@@ -276,6 +291,8 @@ local function CreateSide(frame)
                 if layer.nodes then
                     ns.db.window.nodesOpen = ns.db.window.nodesOpen or {}
                     ns.db.window.nodesOpen[layer.nodes] = not ns.db.window.nodesOpen[layer.nodes]
+                elseif layer.content then
+                    ns.db.window.contentOpen = not ns.db.window.contentOpen
                 else
                     ns.db.window.folkOpen = not ns.db.window.folkOpen
                 end
@@ -287,8 +304,35 @@ local function CreateSide(frame)
                 Paint(self)
             end)
         end
+        if layer.content then
+            b:SetScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetText(L.OPT_INACTIVE, 1, 1, 1)
+                GameTooltip:AddLine(L.OPT_INACTIVE_TIP, 1, 0.82, 0, true)
+                GameTooltip:Show()
+            end)
+            b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end
         side.rows[#side.rows + 1] = b
     end
+
+    -- the raids and events that are not open yet: all of them, then one row each
+    local function Content(key, text)
+        local b = Row(list)
+        b.content = key
+        b.icon:SetTexture(I .. "INV_Misc_PocketWatch_01")
+        b.text:SetText(text)
+        b:SetScript("OnClick", function()
+            if key == true then
+                ns.QuestContent.SetAllShown(not select(2, ns.QuestContent.Shown()))
+            else
+                ns.QuestContent.SetShown(key, not ns.QuestContent.IsShown(key))
+            end
+        end)
+        side.contentSubs[#side.contentSubs + 1] = b
+    end
+    Content(true, L.FOLK_ALL)
+    for _, g in ipairs(ns.QUEST_CONTENT) do Content(g.key, ns.QuestContent.Name(g)) end
 
     -- the townsfolk's types: "all" (every type on, or every type off), then one row each
     local all = Row(list)
@@ -540,8 +584,9 @@ local function Build()
         local n = 0
         for i, layer in ipairs(LAYERS) do
             local cb = layerChecks[i]
-            cb:SetShown(Offered(layer))
-            if Offered(layer) then
+            local listed = Offered(layer) and not layer.content   -- (that one is all in the layers panel)
+            cb:SetShown(listed)
+            if listed then
                 local col, row = n % 3, math.floor(n / 3)
                 cb:ClearAllPoints()
                 cb:SetPoint("TOPLEFT", 16 + col * 200, -GRID - row * 26)

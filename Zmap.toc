@@ -46,6 +46,7 @@ Data\Entrances.lua
 Data\Npcs.lua
 Data\NpcNames.lua
 Data\Objects.lua
+Data\QuestContent.lua
 Data\Quests.lua
 Data\QuestText\deDE.lua
 Data\QuestText\esES.lua
@@ -78,6 +79,7 @@ Modules\Quests.lua
 Modules\Gather.lua
 Modules\GatherRoute.lua
 Modules\Npcs.lua
+Modules\QuestContent.lua
 Modules\QuestMap.lua
 Modules\QuestGroup.lua
 Modules\QuestUnits.lua
