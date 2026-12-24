@@ -187,11 +187,10 @@ end)
 ns.On("NAME_PLATE_UNIT_ADDED", Check)
 ns.On("UPDATE_MOUSEOVER_UNIT", function() Check("mouseover") end)
 ns.On("PLAYER_TARGET_CHANGED", function() Check("target") end)
-ns.On("UNIT_HEALTH", function(unit)   -- (your target dying)
-    if unit ~= "target" then return end
+ns.On("UNIT_HEALTH", function()   -- (your target dying)
     local dead = UnitIsDead("target")
     if dead and not IsSecret(dead) then Check("target") end
-end)
+end, "target")
 
 -- for the tests
 function ns.RaresSeen() return seen end

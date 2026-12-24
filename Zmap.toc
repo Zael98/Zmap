@@ -49,15 +49,16 @@ Data\RareLoot.lua
 Data\Objects.lua
 Data\QuestContent.lua
 Data\Quests.lua
-Data\QuestText\deDE.lua
-Data\QuestText\esES.lua
-Data\QuestText\esMX.lua
-Data\QuestText\frFR.lua
-Data\QuestText\koKR.lua
-Data\QuestText\ptBR.lua
-Data\QuestText\ruRU.lua
-Data\QuestText\zhCN.lua
-Data\QuestText\zhTW.lua
+# (each language's only in its own client: 8 MB read for nothing otherwise)
+Data\QuestText\deDE.lua [AllowLoadTextLocale deDE]
+Data\QuestText\esES.lua [AllowLoadTextLocale esES]
+Data\QuestText\esMX.lua [AllowLoadTextLocale esMX]
+Data\QuestText\frFR.lua [AllowLoadTextLocale frFR]
+Data\QuestText\koKR.lua [AllowLoadTextLocale koKR]
+Data\QuestText\ptBR.lua [AllowLoadTextLocale ptBR]
+Data\QuestText\ruRU.lua [AllowLoadTextLocale ruRU]
+Data\QuestText\zhCN.lua [AllowLoadTextLocale zhCN]
+Data\QuestText\zhTW.lua [AllowLoadTextLocale zhTW]
 
 Geo.lua
 Art.lua
