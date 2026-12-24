@@ -8,6 +8,7 @@ Mapa del mundo continuo para WoW Forever (1.60.1). Sustituye al mapa del juego (
 - **Zonas sin explorar**: mostrarlas, oscurecidas (por defecto) u ocultas.
 - **Nombres y niveles de zona**, coloreados según tu nivel.
 - **Pines** (Ctrl+clic o clic derecho): nombre, nota, color; compartir con el grupo, la hermandad o como enlace en el chat (al pulsar un enlace de mapa del chat se abre Zmap en ese punto). `/zway x y nombre` (y `/way` si no tienes TomTom).
+- **El pin del mapa de Blizzard** (capa propia): se ve también en Zmap, y desde aquí se pone, se mueve, se sigue y se elimina, o se convierte en un pin de Zmap. El juego solo tiene uno: mientras la flecha de Zmap te guía lo usa ella, y después vuelve el tuyo.
 - **Flecha en pantalla** hacia el destino, con distancia y tiempo estimado; también activa el marcador del propio juego. Al morir, apunta a tu cadáver.
 - **Vuelos**: los puntos de vuelo de tu facción (los no descubiertos en gris). Al pasar el ratón, la ruta y el tiempo desde el más cercano; con un clic eliges otro origen. Mientras vuelas, un temporizador que aprende la duración real de cada vuelo.
 - **Mazmorras y bandas** con su nivel en Forever, **barcos y zepelines** con su ruta, **misiones** (clic: abre la misión en el registro).
