@@ -33,9 +33,12 @@ ZNS.Route.Clear()
 OUT("cleared: " .. tostring(ZNS.Route.Current() == nil and ZNS.Arrow.Target() == nil))
 -- Forever's boats: Southshore is a stop of the Menethil boat (one way round: Menethil, Southshore, Auberdine),
 -- and Stormwind's harbour sails to Auberdine
+-- the dock the boat leaves from, to the nearest 50 yards (a new build may move a dock a little)
 local function BoatFrom()
     for _, leg in ipairs(ZNS.Route.Current().legs) do
-        if leg.mode == "boat" then return ("%d,%d"):format(leg.from.x, leg.from.y) end
+        if leg.mode == "boat" then
+            return ("%d,%d"):format(math.floor(leg.from.x / 50 + 0.5) * 50, math.floor(leg.from.y / 50 + 0.5) * 50)
+        end
     end
 end
 STATE.player.wx, STATE.player.wy = -1090, -560

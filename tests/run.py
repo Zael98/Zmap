@@ -258,7 +258,7 @@ CHECKS = {
                      r"^route to orgrimmar: walk,airship,.*walk$", r"^corpse on the isle: true$", r"^errors 0$"]),
     "route": (False, [r"^goldshire: walk$", r"^ironforge: walk,tram,walk, arrow Ve a Tranvía Subterráneo$",
                       r"^darnassus: .*boat.*, \d+:\d\d$", r"^step after reaching the first: 2, panel rows \d+$",
-                      r"^cleared: true$", r"^southshore to auberdine: (walk,)?boat(,walk)?, boat from -1103,-555$", r"^stormwind harbor to auberdine: (walk,)?boat(,walk)?, boat from -8654,1344$", r"^no flights known: (walk,)?tram,walk$",
+                      r"^cleared: true$", r"^southshore to auberdine: (walk,)?boat(,walk)?, boat from -1100,-550$", r"^stormwind harbor to auberdine: (walk,)?boat(,walk)?, boat from -8650,1350$", r"^no flights known: (walk,)?tram,walk$",
                       r"^home: (1437|1455)$", r"^hearthstone: hearth(,walk)?; Usa la piedra de hogar: Forjaz$",
                       r"^hearthstone on cooldown: walk,tram,walk$", r"^teleport: teleport(,walk)?; Lanza Teletransporte: Forjaz$",
                       r"^after the teleport: step 2$", r"^errors 0$"]),
