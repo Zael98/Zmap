@@ -563,7 +563,10 @@ local function ZoneHolding(u, v, cont)
 end
 
 C_Map = {}
-function C_Map.OpenWorldMap() STATE.blizzardMap = true end
+ERR_NOT_IN_COMBAT = "You can't do that while in combat"
+function C_Map.OpenWorldMap()   -- refused to addons in combat, as in the game
+    if STATE.combat then STATE.blocked = "OpenWorldMap" else STATE.blizzardMap = true end
+end
 function C_Map.GetMapInfo(id)
     local d = ZNS.MAPS[id]
     if not d then
