@@ -1,6 +1,6 @@
 -- Flight masters of your faction on the map, the ones you know bright. Point at one to see the route from
 -- the flight master nearest to you (or the one you clicked, to plan from elsewhere) and about how long it
--- takes. While you fly, a timer; the flights you take are timed and remembered, so the guesses get right.
+-- takes (as FlightTimer.lua has timed them).
 local _, ns = ...
 local L, Geo = ns.L, ns.Geo
 local F = {}
@@ -84,6 +84,7 @@ end
 local function HopTime(path)
     return ns.db.flights[path[1] .. "-" .. path[2]] or path[3] / Speed()
 end
+F.HopTime = HopTime
 
 local function Graph()
     if not graph then
@@ -95,6 +96,7 @@ local function Graph()
     end
     return graph
 end
+F.Graph = Graph
 
 -- the quickest way from one node to another through nodes you know: seconds, { paths }
 function F.Route(from, to)
@@ -260,86 +262,10 @@ ns.On("ZMAP_OPTION", function(key) if key == "otherFlights" or key == "druidFlig
 ns.On("ZMAP_HIDE", function() route:Clear() end)
 
 --------------------------------------------------------------------------------------------------------------
--- The flight timer, and learning how long flights take
+-- At a flight master
 --------------------------------------------------------------------------------------------------------------
 
-local flight     -- { from, to, name, taken, start, eta, length }
-local FlightTime -- (below: the game's route at the flight master)
-local bar
-
-local function Bar()
-    if bar then return bar end
-    bar = CreateFrame("StatusBar", "ZmapFlightBar", UIParent, "BackdropTemplate")
-    bar:SetSize(240, 18)
-    bar:SetPoint("TOP", UIParent, "TOP", 0, -96)
-    bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-    bar:SetStatusBarColor(0.25, 0.6, 1)
-    bar:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
-    bar:SetBackdropColor(0, 0, 0, 0.6)
-    bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    bar.text:SetPoint("CENTER")
-    return bar
-end
-
-local function Record(f, seconds)
-    if not (f.from and f.to) or seconds < 5 then return end
-    local key = f.from .. "-" .. f.to
-    local old = ns.db.flights[key]
-    ns.db.flights[key] = old and (old + seconds) / 2 or seconds
-    -- how fast flights really are: from the trips flown in one hop (the game's route, else Zmap's guess of it)
-    local hops = f.hops or select(2, F.Route(f.from, f.to))
-    if hops and #hops == 1 then
-        local samples = ns.db.flightSamples or {}
-        samples[#samples + 1] = hops[1][3] / seconds
-        while #samples > 20 do table.remove(samples, 1) end
-        ns.db.flightSamples = samples
-        local sorted = { unpack(samples) }
-        table.sort(sorted)
-        ns.db.flightSpeed = sorted[math.ceil(#sorted / 2)]
-    end
-end
-
-local watcher = CreateFrame("Frame")
-local function Watch()
-    local now = GetTime()
-    if not flight then
-        watcher:SetScript("OnUpdate", nil)
-        return
-    end
-    if not flight.start then
-        if UnitOnTaxi("player") then
-            flight.start = now
-            flight.eta = FlightTime(flight)
-        elseif now - flight.taken > 10 then   -- never took off
-            flight = nil
-        end
-        return
-    end
-    if not UnitOnTaxi("player") then
-        Record(flight, now - flight.start)
-        flight = nil
-        if bar then bar:Hide() end
-        return
-    end
-    if not ns.Opt("flightTimer") then
-        if bar then bar:Hide() end
-        return
-    end
-    local b = Bar()
-    local spent = now - flight.start
-    if flight.eta then
-        b:SetMinMaxValues(0, flight.eta)
-        b:SetValue(math.min(spent, flight.eta))
-        b.text:SetText(L.FLIGHT_TIMER:format(flight.name or "?", ns.Duration(math.max(0, flight.eta - spent))))
-    else
-        b:SetMinMaxValues(0, 1)
-        b:SetValue(1)
-        b.text:SetText(L.FLIGHT_TIMER_UP:format(flight.name or "?", ns.Duration(spent)))
-    end
-    b:Show()
-end
-
+-- the map its flights are on: the open flight map's, else your continent's
 local function TaxiMapID()
     if FlightMapFrame and FlightMapFrame:IsShown() and FlightMapFrame.GetMapID then return FlightMapFrame:GetMapID() end
     local mapID = C_Map.GetBestMapForUnit("player")
@@ -350,150 +276,7 @@ local function TaxiMapID()
     end
     return mapID
 end
-
--- The route the game flies to a slot of the open flight map: its hops as the data's paths (nil when the client
--- does not say, or a hop is not in the data). The game does not always take the quickest way Zmap would work out
--- (F.Route): it has its own route between two flight masters, through the stops it chooses.
-local function GameRoute(slot, idBySlot)
-    if not (GetNumRoutes and TaxiGetNodeSlot) then return end
-    local ok, count = pcall(GetNumRoutes, slot)
-    if not ok or type(count) ~= "number" or count < 1 then return end
-    local hops = {}
-    for hop = 1, count do
-        local a, b = idBySlot[TaxiGetNodeSlot(slot, hop, true)], idBySlot[TaxiGetNodeSlot(slot, hop, false)]
-        local path
-        for _, p in ipairs(a and Graph()[a] or {}) do if p[2] == b then path = p end end
-        if not path then return end
-        hops[#hops + 1] = path
-    end
-    return hops
-end
-
--- how long a flight takes: a whole trip timed before, else the game's route hop by hop, else Zmap's quickest
-function FlightTime(f)
-    local timed = f.from and f.to and ns.db.flights[f.from .. "-" .. f.to]
-    if timed then return timed end
-    if f.hops then
-        local seconds = 0
-        for _, p in ipairs(f.hops) do seconds = seconds + HopTime(p) end
-        return seconds
-    end
-    return f.from and f.to and (F.Route(f.from, f.to)) or nil
-end
-F.FlightTime = FlightTime
-
-local function OnTake(slot)
-    local mapID = TaxiMapID()
-    local ok, list = pcall(C_TaxiMap.GetAllTaxiNodes, mapID)
-    local from, to, name
-    local idBySlot = {}
-    if ok and list then
-        for _, n in ipairs(list) do
-            if n.state == Enum.FlightPathState.Current then from = n.nodeID end
-            if n.slotIndex == slot then to, name = n.nodeID, n.name end
-            if n.slotIndex then idBySlot[n.slotIndex] = n.nodeID end
-        end
-    end
-    flight = { from = from, to = to, name = name or (to and F.Name(to)), taken = GetTime(), hops = GameRoute(slot, idBySlot) }
-    watcher:SetScript("OnUpdate", ns.Guard(Watch))
-end
-
-if TakeTaxiNode then hooksecurefunc("TakeTaxiNode", OnTake) end
-
---------------------------------------------------------------------------------------------------------------
--- At a flight master: where to fly for your destination (the arrow's, else the nearest quest to turn in), the
--- flight and the ride after it weighed together, with a button to take it
---------------------------------------------------------------------------------------------------------------
-
-local RIDE = 7   -- yards a second on foot or a slow mount, for the last stretch
-
--- where you are heading: { name, instance, x, y } (yards)
-local function Heading()
-    local t = ns.Arrow.Target()
-    if t then
-        local x, y = Geo.ToYards(t.instance, t.u, t.v)
-        if x then return { name = t.name, instance = t.instance, x = x, y = y } end
-    end
-    local px, py, instance = Geo.PlayerYards()
-    if not px then return end
-    local best, bd
-    for _, mark in ipairs(ns.QuestMap.Objectives()) do
-        if mark.turnIn then
-            local x, y = Geo.ToYards(instance, mark.u, mark.v)
-            if x then
-                local d = (x - px) ^ 2 + (y - py) ^ 2
-                if not bd or d < bd then best, bd = { name = ns.QuestMap.Title(mark.quest), instance = instance, x = x, y = y }, d end
-            end
-        end
-    end
-    return best
-end
-
--- From this flight master to where you are heading: the best flight { slot, node, seconds (flight + ride) }
--- (nil: quicker by land), and what was weighed { heading, seconds by land }.
-function F.Advice(heading)
-    heading = heading or Heading()
-    if not heading then return end
-    local ok, list = pcall(C_TaxiMap.GetAllTaxiNodes, TaxiMapID())
-    if not ok or type(list) ~= "table" then return end
-    local here
-    for _, n in ipairs(list) do
-        if n.state == Enum.FlightPathState.Current then here = n.nodeID end
-    end
-    if not here or not NODES[here] or NODES[here][1] ~= heading.instance then return end
-    local land = math.sqrt((heading.x - NODES[here][2]) ^ 2 + (heading.y - NODES[here][3]) ^ 2) / RIDE
-    local best
-    for _, n in ipairs(list) do
-        local node = NODES[n.nodeID]
-        if n.state == Enum.FlightPathState.Reachable and node and node[1] == heading.instance then
-            local flight = F.Route(here, n.nodeID)
-            if flight then
-                local seconds = flight + math.sqrt((heading.x - node[2]) ^ 2 + (heading.y - node[3]) ^ 2) / RIDE
-                if seconds < (best and best.seconds or land) then best = { slot = n.slotIndex, node = n.nodeID, seconds = seconds } end
-            end
-        end
-    end
-    return best, { heading = heading, land = land }
-end
-
-local advisor
-local function ShowAdvice()
-    local parent = (FlightMapFrame and FlightMapFrame:IsShown() and FlightMapFrame) or (TaxiFrame and TaxiFrame:IsShown() and TaxiFrame)
-    local advice, weighed = F.Advice()
-    if not parent or not weighed then
-        if advisor then advisor:Hide() end
-        return
-    end
-    if not advisor then
-        advisor = CreateFrame("Frame", "ZmapFlightAdvice", UIParent, "BackdropTemplate")
-        advisor:SetSize(340, 50)
-        advisor:SetFrameStrata("DIALOG")
-        advisor:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        advisor:SetBackdropColor(0.05, 0.05, 0.06, 0.95)
-        advisor:SetBackdropBorderColor(0.62, 0.55, 0.38, 1)
-        advisor.text = advisor:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        advisor.text:SetPoint("LEFT", 10, 0)
-        advisor.text:SetPoint("RIGHT", -96, 0)
-        advisor.text:SetJustifyH("LEFT")
-        advisor.fly = CreateFrame("Button", nil, advisor, "UIPanelButtonTemplate")
-        advisor.fly:SetSize(80, 22)
-        advisor.fly:SetPoint("RIGHT", -8, 0)
-        advisor.fly:SetText(L.FLY)
-    end
-    advisor:ClearAllPoints()
-    advisor:SetPoint("BOTTOM", parent, "TOP", 0, 4)
-    local dest = weighed.heading.name or "?"
-    if advice then
-        advisor.text:SetText(L.FLIGHT_ADVICE:format(dest, F.Name(advice.node), ns.Duration(advice.seconds)))
-        advisor.fly:SetScript("OnClick", function() TakeTaxiNode(advice.slot) end)
-        advisor.fly:Show()
-    else
-        advisor.text:SetText(L.FLIGHT_ADVICE_LAND:format(dest))
-        advisor.fly:Hide()
-    end
-    advisor:Show()
-end
+F.TaxiMapID = TaxiMapID
 
 -- the flight masters this character knows: every one on a flight master's map
 local function LearnKnown()
@@ -510,6 +293,4 @@ ns.On("TAXIMAP_OPENED", function()
     known = nil
     ScanKnown()
     ns.Safe(LearnKnown)
-    C_Timer.After(0, function() ns.Safe(ShowAdvice) end)   -- (once the game has shown its flight map)
 end)
-ns.On("TAXIMAP_CLOSED", function() if advisor then advisor:Hide() end end)
