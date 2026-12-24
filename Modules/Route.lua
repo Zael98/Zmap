@@ -1,7 +1,7 @@
 -- How to get there: the quickest way from where you are to a point, on foot (or riding), by the flights you
--- know, your faction's boats, zeppelins and airships, the Deeprun Tram, your hearthstone and the teleports you
--- can cast. Drawn on the map a leg at a time, listed with its times, and the arrow leads you leg by leg (each
--- leg's end reached, the next).
+-- know, your faction's boats, zeppelins and airships, the Deeprun Tram, the portals, your hearthstone and the
+-- teleports you can cast. Drawn on the map a leg at a time, listed with its times, and the arrow leads you leg by
+-- leg (each leg's end reached, the next).
 local _, ns = ...
 local L, Geo = ns.L, ns.Geo
 local R = {}
@@ -9,12 +9,14 @@ ns.Route = R
 
 local CROSSING = 240      -- seconds a boat or zeppelin takes, waiting for it included (about)
 local TRAM_RIDE = 120     -- seconds the Deeprun Tram takes, waiting for it included (about)
+local PORTAL = 10         -- seconds a portal takes (about)
 local CAST = 20           -- seconds a hearthstone or a teleport takes: the cast and the loading screen (about)
 local TAKE_OFF = 10       -- seconds lost at each flight master
 local REACHED = 40        -- yards from a leg's end that count as there
 local JUMP_REACHED = 250  -- (where a hearthstone or a teleport lands is known about)
 local HEARTHSTONE, ASTRAL_RECALL = 6948, 556
 local ISLANDS = { [1438] = "teldrassil", [1457] = "teldrassil" }   -- zones you cannot walk out of
+local TREE_FOOT = 8950    -- (Rut'theran Village, south of these yards, is at the tree's foot: only its portal goes up)
 local COLORS = { walk = { 1, 1, 1 }, fly = { 1, 0.82, 0.1 }, boat = { 0.35, 0.68, 1 }, zeppelin = { 1, 0.5, 0.2 },
     airship = { 0.75, 0.6, 1 }, tram = { 0.8, 0.8, 0.8 } }
 local IsSecret = issecretvalue or function() return false end
@@ -30,7 +32,8 @@ end
 local function Island(p)
     local u, v = Geo.FromYards(p.instance, p.x, p.y)
     local mapID = u and Geo.ZoneAt(u, v)
-    return mapID and ISLANDS[mapID] or "main"
+    local island = mapID and ISLANDS[mapID] or "main"
+    return island == "teldrassil" and p.x < TREE_FOOT and "rut'theran" or island
 end
 
 local function Mine(faction)
@@ -160,6 +163,14 @@ local function Places(start, dest)
         links[#links + 1] = { pa, pb, TRAM_RIDE, "tram", name }
         links[#links + 1] = { pb, pa, TRAM_RIDE, "tram", name }
     end
+    for _, p in ipairs(ns.Portals()) do
+        local name = ("%s (%s)"):format(L.PORTAL, p.name)
+        local a = { instance = p.from[1], x = p.from[2], y = p.from[3], name = name }
+        local b = { instance = p.to[1], x = p.to[2], y = p.to[3], name = name }
+        places[#places + 1], places[#places + 2] = a, b
+        links[#links + 1] = { a, b, PORTAL, "portal", p.name }
+        if p.both then links[#links + 1] = { b, a, PORTAL, "portal", p.name } end
+    end
     -- from where you are: home, and the teleports you can cast
     local wait = HomeWait()
     local home = wait and R.Home()
@@ -238,7 +249,7 @@ end
 -- On the map and on screen
 --------------------------------------------------------------------------------------------------------------
 
-local JUMPS = { hearth = true, teleport = true }   -- (no way between their ends: you appear at the other)
+local JUMPS = { hearth = true, teleport = true, portal = true }   -- (no way between their ends: you appear at the other)
 
 local function StepText(leg)
     if leg.mode == "walk" then return L.WAY_WALK:format(leg.to.name) end
@@ -249,6 +260,7 @@ local function StepText(leg)
         return L.WAY_HEARTH:format(leg.to.name)
     end
     if leg.mode == "teleport" then return L.WAY_TELEPORT:format(leg.name or "") end
+    if leg.mode == "portal" then return L.WAY_PORTAL:format(leg.name or "") end
     return L.WAY_SAIL:format(leg.name or "")
 end
 

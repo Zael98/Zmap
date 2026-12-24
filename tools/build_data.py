@@ -435,6 +435,7 @@ TRANSPORTS = {   # path: kind, faction, name (the key), the areas of its stops i
     285: ("zeppelin", "H", "Grom'gol - Orgrimmar", (117, 1637)),
     292: ("boat", "A", "Menethil Harbor - Theramore", (150, 513)),
     293: ("boat", "A", "Rut'theran Village - Auberdine", (702, 442)),
+    11391: ("boat", "N", "Steamwheedle Port - Powderfuse Port", (977, 16727)),
     # Forever's Menethil boat sails a one-way loop through Southshore (its old path 295 is unused)
     11167: ("boat", "A", "Menethil Harbor - Southshore - Auberdine", (150, 271, 442)),
     11616: ("boat", "A", "Stormwind Harbor - Auberdine", (17203, 442)),
