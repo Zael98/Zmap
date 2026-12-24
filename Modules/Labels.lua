@@ -24,14 +24,14 @@ function ns.ZoneLevels(mapID)
     if c then return c[1], c[2] end
 end
 
--- a level's colour against yours: grey (too low) green yellow orange red
+-- a level's colour against yours, as the game's (DifficultyUtil): grey (too low) green yellow orange red
 function ns.LevelColor(level)
     local mine = UnitLevel("player") or 1
     local d = level - mine
     if d >= 5 then return 1, 0.1, 0.1 end
     if d >= 3 then return 1, 0.5, 0.25 end
-    if d >= -2 then return 1, 0.82, 0 end
-    if d >= -8 then return 0.25, 0.75, 0.25 end
+    if d >= -4 then return 1, 0.82, 0 end
+    if d >= -ns.TrivialRange() then return 0.25, 0.75, 0.25 end
     return 0.6, 0.6, 0.6
 end
 

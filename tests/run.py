@@ -99,6 +99,7 @@ CHECKS = {
                        r"^with mining: ore true$",
                        r"^quest rules: herbalism quest without it false, with it true; hidden on the map [1-9]\d*, offered false; without a level 0$",
                        r"^quest rules: breadcrumb true, with its quest carried false; standing below false, reached true$",
+                       r"^low level at 60: up to 54, the rest from 55; colours 54 0\.6 0\.6 0\.6, 55 0\.2 0\.8 0\.2, 56 1\.0 0\.8 0\.0$",
                        r"^call of water: objective 1436, turn-in 1436, next giver 1436; horde's still 1421$",
                        r"^utilities: mailbox true, anvil true, tooltip .+", r"^guild without zmap: 2, tooltip .*Sin Zmap.*",
                        r"^apart: true$", r"^minimap pins: [1-9]\d*$",

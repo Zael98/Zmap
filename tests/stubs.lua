@@ -730,7 +730,8 @@ C_GossipInfo.GetAvailableQuests = function()
     return out
 end
 
-function GetQuestGreenRange() return 8 end
+-- how many levels below yours a quest still counts (Forever: 5 at level 60; GetQuestGreenRange is gone)
+function UnitQuestTrivialLevelRange() return STATE.trivialRange or 8 end
 -- professions: STATE.skills = { herb = 75, ore = 150 }
 function GetProfessions()
     local sk = STATE.skills or {}
