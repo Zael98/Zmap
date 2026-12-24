@@ -150,5 +150,15 @@ EVENT("PLAYER_LOGIN")
 OUT(("questie: minimap %s, plates %s, tooltips kept %s, said %d, later login keeps your choice %s"):format(
     tostring(minimapOff), tostring(ZNS.db.opt.questPlates), tostring(ZNS.Opt("questTooltips")),
     said, tostring(ZNS.Opt("minimapQuests"))))
+-- the same with what 1.7.13 left saved, every default stored as if you had set it: they go off at the first login,
+-- and what you did set stays
+ZmapDB = { welcomed = true, questieSeen = true, opt = {} }
+for key, value in pairs(ZNS.DEFAULTS) do ZmapDB.opt[key] = value end
+ZmapDB.opt.trivial = true
+EVENT("ADDON_LOADED", "Zmap")
+EVENT("PLAYER_LOGIN")
+OUT(("questie after 1.7.13: minimap %s, plates %s, tooltips %s; low-level quests still %s, labels still %s"):format(
+    tostring(ZNS.Opt("minimapQuests")), tostring(ZNS.Opt("questPlates")), tostring(ZNS.Opt("questTooltips")),
+    tostring(ZNS.Opt("trivial")), tostring(ZNS.Opt("labels"))))
 C_AddOns.IsAddOnLoaded = loaded
 OUT("errors " .. #STATE.errors)
