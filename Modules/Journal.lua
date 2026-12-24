@@ -59,7 +59,9 @@ end
 
 -- the data's English name of a dungeon (instance map)
 function J.EnglishName(inst)
-    for _, d in ipairs(ns.DUNGEONS or {}) do
-        if d[1] == inst then return d[7] and d[7][1] end
+    for _, list in ipairs({ ns.DUNGEONS, ns.ENTRANCES }) do
+        for _, d in ipairs(list) do
+            if d[1] == inst and d[7] then return d[7][1] end
+        end
     end
 end

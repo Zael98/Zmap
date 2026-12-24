@@ -1,5 +1,5 @@
 -- Dungeon and raid entrances, with the level Forever tunes each one to (coloured against yours). From the
--- client's tables (Data/Places.lua), plus any entrance the game's own map knows that they do not.
+-- client's tables (Data/Places.lua) and ours (Data/Entrances.lua), plus any the game's own map knows that they do not.
 local _, ns = ...
 local L, Geo = ns.L, ns.Geo
 
@@ -18,10 +18,13 @@ end
 -- Dungeons with a door for each wing: the game keeps one entrance for the whole instance, so each wing's door is
 -- here, with the floor of the dungeon's map that is that wing. [instance] = { { floor, instance, yards north, west },
 -- ... } (Scarlet Monastery's four doors in its Grand Vestibule, measured in game) or { { floor, uiMapID, x, y } }
--- (Stratholme's two gates, from Questie's dungeon list: the main gate, the service gate).
+-- (Stratholme's two gates, the main one and the service one, and Dire Maul's East, North and West, from QuestieDB's
+-- list for Forever, whose Eastern Plaguelands map is not cut as the original game's was).
 local WINGS = {
     [189] = { { 1, 0, 2916.2, -801.3 }, { 2, 0, 2876.9, -817.5 }, { 3, 0, 2886.8, -835.5 }, { 4, 0, 2914.3, -824.5 } },
-    [329] = { { 1, map = 1423, x = 0.313, y = 0.157 }, { 2, map = 1423, x = 0.479, y = 0.239 } },
+    [329] = { { 1, map = 1423, x = 0.2652, y = 0.1036 }, { 2, map = 1423, x = 0.4145, y = 0.1774 } },
+    [429] = { { 5, map = 1444, x = 0.6483, y = 0.3024 }, { 1, map = 1444, x = 0.6248, y = 0.2448 },
+        { 2, map = 1444, x = 0.6032, y = 0.3017 } },
 }
 
 local function Wings(d, level, out)
@@ -40,9 +43,12 @@ end
 
 local function Collect()
     entrances = {}
+    local client, own = {}, {}   -- [instance]: the client's row; true when its entrance is one of ns.ENTRANCES
+    for _, e in ipairs(ns.ENTRANCES) do own[e[1]] = own[e[1]] or not e.back end
     for _, d in ipairs(ns.DUNGEONS) do
+        client[d[1]] = d
         local u, v = Geo.FromYards(d[2], d[3], d[4])
-        if u then
+        if u and not own[d[1]] then
             local level = d[6] > 0 and d[6] or LevelOf(ns.Name(d[7]))
             if WINGS[d[1]] then
                 Wings(d, level, entrances)
@@ -51,7 +57,14 @@ local function Collect()
             end
         end
     end
-    -- the game's own list (Forever's new dungeons may only be there)
+    for _, e in ipairs(ns.ENTRANCES) do
+        local d = client[e[1]]
+        local name = ns.Name(e[7] or d[7])
+        local u, v = Geo.ToWorld(e[2], e[3] / 100, e[4] / 100)
+        entrances[#entrances + 1] = { u = u, v = v, name = e.back and name .. ": " .. L.BACK_DOOR or name, raid = e[5],
+            level = e[6] or (d[6] > 0 and d[6]) or LevelOf(name), inst = e[1], dungeon = name }
+    end
+    -- the game's own list, for what is only there
     if C_EncounterJournal and C_EncounterJournal.GetDungeonEntrancesForMap then
         for _, mapID in ipairs(Geo.Zones()) do
             local ok, list = pcall(C_EncounterJournal.GetDungeonEntrancesForMap, mapID)
@@ -60,7 +73,8 @@ local function Collect()
                     local u, v = Geo.ToWorld(mapID, e.position.x, e.position.y)
                     local dup = false
                     for _, have in ipairs(entrances) do
-                        if ns.Fold(have.name) == ns.Fold(e.name) or (math.abs(have.u - u) < 0.002 and math.abs(have.v - v) < 0.002) then
+                        if ns.Fold(have.dungeon or have.name) == ns.Fold(e.name)
+                            or (math.abs(have.u - u) < 0.002 and math.abs(have.v - v) < 0.002) then
                             have.description = have.description or e.description
                             dup = true
                         end

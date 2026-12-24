@@ -109,6 +109,7 @@ ns.LOCALES.PT = {
     OPT_DUNGEONS = "Masmorras e raides", OPT_TRANSPORTS = "Barcos e zepelins", OPT_QUESTS = "Missões",
     OPT_FISH_POOLS = "Cardumes", FISH_POOL = "Cardume", OPT_HANDYNOTES = "HandyNotes",
     DUNGEON_PARTS = "Mapas: %s",
+    BACK_DOOR = "entrada dos fundos",
     QUEST_TO_TAKE = "Missão para pegar",
     JOURNAL = "Diário", JOURNAL_TIP = "Abrir esta masmorra no DungeonJournal: chefes, saque e missões.", JOURNAL_HINT = "Shift+clique: abrir no DungeonJournal",
     OPT_GROUP = "Meu grupo", OPT_GUILD = "Minha guilda", OPT_PINS = "Meus marcadores", OPT_HERBS = "Ervas", OPT_ORE = "Minérios",

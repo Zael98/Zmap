@@ -40,6 +40,8 @@ Data\Flights.lua
 Data\Places.lua
 Data\DungeonMaps.lua
 Data\Caves.lua
+# kept by hand: the entrances those tables lack
+Data\Entrances.lua
 # from tools/build_npcs.py (Warcraft DB and Questie's database)
 Data\Npcs.lua
 Data\NpcNames.lua
