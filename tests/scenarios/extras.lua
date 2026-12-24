@@ -96,17 +96,17 @@ for _, pin in ipairs(PINS("objectives")) do if pin.mark and pin.mark.quest == 33
 local wolfTip = wolfPin and HOVER(wolfPin) or ""
 STATE.shift = false
 OUT("shift on your quest: game text " .. tostring(wolfTip:find("Objetivo de la misión", 1, true) ~= nil))
--- as areas (the option, on by default): the wolves' groups outlined and filled; off, a dot for each spawn
+-- as areas (the option's default): the wolves' groups outlined and filled; as dots, one for each spawn
 local edges, bands = ZNS.QuestMap.AreasShown()
 local areas = wolves
-ZNS.SetOpt("objectiveAreas", false)
+ZNS.SetOpt("dataMarks", "dots")
 FRAMES(2)
 local dots = 0
 for _, pin in ipairs(PINS("objectives")) do if pin.mark.quest == 33 and not pin.mark.turnIn then dots = dots + 1 end end
 local offEdges = ZNS.QuestMap.AreasShown()
 OUT(("objective areas: %d areas, outline %s, bands %s; off: %d dots, outline %d"):format(areas, tostring(edges > 0),
     tostring(bands > 0), dots, offEdges))
-ZNS.SetOpt("objectiveAreas", true)
+ZNS.SetOpt("dataMarks", "areas")
 FRAMES(2)
 STATE.finished = { [33] = true }
 EVENT("QUEST_LOG_UPDATE")
