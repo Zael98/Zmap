@@ -20,7 +20,7 @@
 ## AddonCompartmentFunc: Zmap_OnCompartmentClick
 ## X-Category: Map
 ## X-Curse-Project-ID: 1750856
-## X-License: GPL-3.0 (the NPC, quest and object data come from Questie, GPL-3.0)
+## X-License: GPL-3.0 (the NPC, quest and object data come from Questie, GPL-3.0; the rares' loot, from AllTheThings, MIT)
 
 Locales.lua
 Locales\deDE.lua
@@ -45,6 +45,7 @@ Data\Entrances.lua
 # from tools/build_npcs.py (Warcraft DB and Questie's database)
 Data\Npcs.lua
 Data\NpcNames.lua
+Data\RareLoot.lua
 Data\Objects.lua
 Data\QuestContent.lua
 Data\Quests.lua
@@ -85,6 +86,7 @@ Modules\QuestGroup.lua
 Modules\QuestUnits.lua
 Modules\QuestPanel.lua
 Modules\Rares.lua
+Modules\RareLoot.lua
 Modules\Townsfolk.lua
 Modules\Dungeon.lua
 Modules\Caves.lua

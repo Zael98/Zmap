@@ -144,6 +144,8 @@ ns.LOCALES.IT = {
     LAYER_GROUP_GATHER = "Raccolta", LAYER_GROUP_MINIMAP = "Minimappa",
     OPT_RARE_ALERT = "Avvisami dei rari", RARE_SEEN = "Raro: %s", RARE_SEEN_BY = "Raro: %s (visto da %s)",
     RARE_SEEN_AGO = "Visto %d min fa",
+    RARE_LOOT = "Bottino esclusivo", RARE_LOOT_HINT = "Clic: bottino esclusivo (%d)",
+    RARE_LOOT_SHARED = "anche da altri rari", RARE_NO_LOOT = "Nessun bottino esclusivo noto.",
     FLY = "Vola", FLIGHT_ADVICE = "Per %s, vola fino a |cffffd100%s|r (~%s con il tratto finale)",
     FLIGHT_ADVICE_LAND = "Da qui, %s si raggiunge prima via terra",
     QUEST_BUY = "Vende ciò che chiede la missione", QUEST_REACH = "Raggiungi questo punto",

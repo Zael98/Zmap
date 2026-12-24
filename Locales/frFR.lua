@@ -146,6 +146,8 @@ ns.LOCALES.FR = {
     LAYER_GROUP_GATHER = "Récolte", LAYER_GROUP_MINIMAP = "Minicarte",
     OPT_RARE_ALERT = "M'avertir des rares", RARE_SEEN = "Rare : %s", RARE_SEEN_BY = "Rare : %s (vu par %s)",
     RARE_SEEN_AGO = "Vu il y a %d min",
+    RARE_LOOT = "Butin exclusif", RARE_LOOT_HINT = "Clic : butin exclusif (%d)",
+    RARE_LOOT_SHARED = "d'autres rares aussi", RARE_NO_LOOT = "Aucun butin exclusif connu.",
     FLY = "Voler", FLIGHT_ADVICE = "Pour %s, volez jusqu'à |cffffd100%s|r (~%s avec le trajet final)",
     FLIGHT_ADVICE_LAND = "%s est plus rapide par voie terrestre d'ici",
     QUEST_BUY = "Vend ce que la quête demande", QUEST_REACH = "Atteindre ce lieu",

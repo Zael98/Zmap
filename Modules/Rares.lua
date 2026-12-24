@@ -117,6 +117,7 @@ function P:OnClick(pin, button)
     if button == "LeftButton" then
         local r = pin.rare
         ns.Waypoints.Add(r.m, r.x, r.y, r.name, { navigate = true, temp = true })
+        if ns.RareLootCount(r.key) > 0 then ns.ShowRareLoot(r.key, r.name, r.m, r.x, r.y) end
     end
 end
 

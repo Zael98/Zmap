@@ -323,6 +323,7 @@ local function OnMouseUp(_, button)
         elseif IsShiftKeyDown() then
             ns.Waypoints.LinkAt(u, v)
         else
+            ns.Fire("ZMAP_CLICK")   -- (what hangs from a mark closes)
             local now = GetTime()
             if now - lastClick < 0.35 then
                 lastClick = 0

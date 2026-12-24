@@ -143,6 +143,7 @@ ns.LOCALES.ZH = {
     LAYER_GROUP_GATHER = "采集", LAYER_GROUP_MINIMAP = "微缩地图",
     OPT_RARE_ALERT = "提醒我稀有怪", RARE_SEEN = "稀有：%s", RARE_SEEN_BY = "稀有：%s（由 %s 发现）",
     RARE_SEEN_AGO = "%d 分钟前发现",
+    RARE_LOOT = "专属掉落", RARE_LOOT_HINT = "点击：专属掉落（%d）", RARE_LOOT_SHARED = "其他稀有怪也掉落", RARE_NO_LOOT = "没有已知的专属掉落。",
     FLY = "飞行", FLIGHT_ADVICE = "前往 %s：飞到 |cffffd100%s|r（约 %s，含之后的路程）",
     FLIGHT_ADVICE_LAND = "从这里去 %s 走陆路更快",
     QUEST_BUY = "出售任务所需物品", QUEST_REACH = "到达这里",
