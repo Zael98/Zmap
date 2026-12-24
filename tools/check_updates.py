@@ -27,12 +27,14 @@ def version_key(v):
     return tuple(int(x) for x in v.split("."))
 
 
+PRODUCT = "wowf"   # Forever's own client (the classic beta and the Chinese beta have 1.60 builds too: not the game's)
+
+
 def newer_forever():
-    """The newest client build of Forever's version (the same major.minor) wago.tools lists, if newer."""
+    """The newest build of Forever's client wago.tools lists, if newer."""
     current = re.search(r'^BUILD = "([\d.]+)"', (ROOT / "tools" / "build_data.py").read_text(encoding="utf-8"), re.M)[1]
-    prefix = ".".join(current.split(".")[:2]) + "."
     builds = json.loads(get("https://wago.tools/api/builds"))
-    versions = {b["version"] for product in builds.values() for b in product if b["version"].startswith(prefix)}
+    versions = {b["version"] for b in builds.get(PRODUCT, [])}
     best = max(versions, key=version_key, default=current)
     return best if version_key(best) > version_key(current) else ""
 

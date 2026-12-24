@@ -17,8 +17,8 @@ Most of this release was contributed by DomDashSix (boktai1000 on GitHub). Thank
 - Low-level quests and level colours follow the game's own range (5 levels at level 60, not 8).
 - Fixed: with Questie installed, Zmap's own quest marks on the minimap, on nameplates and in tooltips never turned off, so quests showed twice.
 - Fixed: the "Blizzard map" button in combat closed Zmap and opened nothing. The game does not let addons open its map in combat: the button now says so and leaves Zmap open.
-- Fixed: the daily data update stopped with Questie 12.19 and later.
-- Data from Forever build 1.60.1.71309 and Questie bundle v12.22.0+v1.1.16.
+- Fixed: the daily data update stopped with Questie 12.19 and later, and it could take the classic beta's 1.60 builds for Forever's.
+- Data from Forever build 1.60.1.71619 and Questie bundle v12.22.0+v1.1.16.
 
 ## 1.7.13 — You inside dungeons, Forever's boats, OpenMap guildmates, highlighted unexplored areas
 
@@ -29,7 +29,7 @@ Most of this release was contributed by DomDashSix (boktai1000 on GitHub). Thank
 - **Wowhead link** in the quest log's right-click menu: the quest's WoW Forever page on Wowhead, in a box to copy.
 - Fixed: after using the "Blizzard map" button, clicking a quest in Blizzard's quest list during combat was blocked ("Zmap blocked from using Button:SetPassThroughButtons()").
 - The minimap's quest marks cost much less: they are only drawn again when you move, turn or zoom, and only your continent's are looked at.
-- Data from Forever build 1.60.1.71309 and Questie bundle v12.18.0+v1.1.10.
+- Data from Forever build 1.60.1.71619 and Questie bundle v12.18.0+v1.1.10.
 
 ## 1.7.12 — Search quests to pick up
 
