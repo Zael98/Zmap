@@ -6,7 +6,7 @@ local W, H = Geo.W, Geo.H
 local S = {}
 ns.Sailings = S
 
-local P = ns.Pins.New("sailings", { level = 1, minZoom = 1.3, cull = true, zoomRefresh = true })
+local P = ns.Pins.New("sailings", { level = 1, minZoom = 1.3, cull = true, zoomRefresh = true, options = ns.TRANSPORT_OPTIONS })
 
 local DOT = "Interface\\Glues\\LoadingScreens\\DynamicElements"   -- the loading screen's own (its dot: lower left)
 local SIZE = 9          -- pixels a dot takes on screen (a good half of it red, the rest its shadow)
@@ -67,7 +67,6 @@ end
 -- the lines on the map: { { x, y, how far along it } (world units), ... } each
 local ways = {}
 function S.Clear() wipe(ways) end
-function S.Update() P:Update() end
 
 function S.Add(line)
     if not line.way then

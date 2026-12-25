@@ -12,20 +12,16 @@ local clientNames = {} -- [nodeID] = its name in the client's language
 local origin           -- the node you chose to plan from
 local graph            -- [from] = { paths }
 
-local P = ns.Pins.New("flights", { land = true, level = 40, size = 20, option = "flights", minZoom = 1.3 })
+local P = ns.Pins.New("flights", { land = true, level = 40, size = 20, option = "flights", minZoom = 1.3,
+    options = { "otherFlights", "druidFlights" } })
 local route = ns.Pins.Lines()
-
-local function MyFaction()
-    local f = UnitFactionGroup("player")
-    return f == "Alliance" and "A" or f == "Horde" and "H" or "N"
-end
 
 -- Nighthaven's two flights are the druids' alone, each faction's its own: one way, to Rut'theran Village and to Thunder
 -- Bluff. They are offered to every druid who asks: nothing to discover.
 local DRUIDS = { [62] = true, [63] = true }
-local function IsDruid() return select(2, UnitClass("player")) == "DRUID" end
+local function IsDruid() return ns.You.Class() == "DRUID" end
 
-local function Mine(id) return NODES[id][4] == "N" or NODES[id][4] == MyFaction() end
+local function Mine(id) return ns.You.Side(NODES[id][4]) end
 
 local function Usable(id)
     return NODES[id] ~= nil and Mine(id) and (not DRUIDS[id] or IsDruid())
@@ -100,34 +96,16 @@ F.Graph = Graph
 
 -- the quickest way from one node to another through nodes you know: seconds, { paths }
 function F.Route(from, to)
-    local graph = Graph()
-    local dist, prev, done = { [from] = 0 }, {}, {}
-    while true do
-        local best, bd
-        for id, d in pairs(dist) do
-            if not done[id] and (not bd or d < bd) then best, bd = id, d end
+    local seconds, steps = ns.Quickest(from, to, function(id, Way)
+        for _, p in ipairs(Graph()[id] or {}) do
+            if Usable(p[2]) and (p[2] == to or Known(p[2])) then Way(p[2], HopTime(p), p) end
         end
-        if not best then return end
-        if best == to then break end
-        done[best] = true
-        for _, p in ipairs(graph[best] or {}) do
-            local n = p[2]
-            if Usable(n) and (n == to or Known(n)) then
-                local d = bd + HopTime(p)
-                if not dist[n] or d < dist[n] then
-                    dist[n], prev[n] = d, p
-                end
-            end
-        end
-    end
-    local hops, at = {}, to
-    while at ~= from do
-        local p = prev[at]
-        table.insert(hops, 1, p)
-        at = p[1]
-    end
+    end)
+    if not seconds then return end
+    local hops = {}
+    for i, step in ipairs(steps) do hops[i] = step[4] end
     -- a whole trip timed before beats the sum of its hops
-    return ns.db.flights[from .. "-" .. to] or dist[to], hops
+    return ns.db.flights[from .. "-" .. to] or seconds, hops
 end
 
 -- for the route planner: the flight masters you can use { [id] = { instance, x, y } }, and their hops
@@ -202,10 +180,7 @@ function P:Tooltip(pin, tip)
             tip:AddLine(("%s: ~%s"):format(L.WAY_FLY:format(F.Name(id), F.Name(p[2])), ns.Duration(HopTime(p))), 1, 0.82, 0, true)
         end
     end
-    if DRUIDS[id] or not Usable(id) then
-        tip:AddLine(L.CTRL_NAVIGATE, 0.6, 0.6, 0.6)
-        return
-    end
+    if DRUIDS[id] or not Usable(id) then return ns.Hint(tip, L.CTRL_NAVIGATE) end
     if not Known(id) then tip:AddLine(L.FLIGHT_UNKNOWN, 1, 0.4, 0.4) end
     local from = From()
     if from and from ~= id then
@@ -218,7 +193,7 @@ function P:Tooltip(pin, tip)
             tip:AddLine(L.FLIGHT_NO_ROUTE:format(F.Name(from)), 1, 0.5, 0.3, true)
         end
     end
-    tip:AddLine(origin == id and L.FLIGHT_HINT_ORIGIN or L.FLIGHT_HINT, 0.6, 0.6, 0.6, true)
+    ns.Hint(tip, origin == id and L.FLIGHT_HINT_ORIGIN or L.FLIGHT_HINT, true)
 end
 
 function P:OnEnter(pin)
@@ -246,8 +221,7 @@ function P:OnLeave() route:Clear() end
 function P:OnClick(pin, button)
     if button == "LeftButton" and IsControlKeyDown() then
         local u, v = Where(pin.id)
-        local mapID, x, y = Geo.ZoneAt(u, v)
-        if mapID then ns.Waypoints.Add(mapID, x, y, F.Name(pin.id), { navigate = true, temp = true }) end
+        ns.Waypoints.GoAt(u, v, F.Name(pin.id))
     elseif button == "LeftButton" and Usable(pin.id) and not DRUIDS[pin.id] then
         origin = origin ~= pin.id and pin.id or nil
         P:Update()
@@ -258,7 +232,6 @@ function P:OnClick(pin, button)
 end
 
 ns.On("TAXI_NODE_STATUS_CHANGED", function() P:Update() end)
-ns.On("ZMAP_OPTION", function(key) if key == "otherFlights" or key == "druidFlights" then P:Update() end end)
 ns.On("ZMAP_HIDE", function() route:Clear() end)
 
 --------------------------------------------------------------------------------------------------------------

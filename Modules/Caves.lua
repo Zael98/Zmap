@@ -43,7 +43,7 @@ local function Show(first)
         end
         b.id = id
         b:SetText(ns.Name(ns.CAVES[id][10]))
-        b:SetWidth(math.min(180, (b:GetFontString() and b:GetFontString():GetStringWidth() or 80) + 24))
+        ns.FitButton(b, 180)
         b:ClearAllPoints()
         b:SetPoint("LEFT", bar, "LEFT", x, 0)
         b:SetScript("OnClick", function() ns.Art.SetCaveFloor(first, id) end)

@@ -7,7 +7,7 @@ local L, Geo = ns.L, ns.Geo
 local GP = {}
 ns.GamePin = GP
 
-local P = ns.Pins.New("gamePin", { level = 61, size = 22, option = "gamePin" })
+local P = ns.Pins.New("gamePin", { level = 61, size = 22, option = "gamePin", options = { "pins" } })
 
 local lent   -- { m, x, y }: where the game's pin is for Zmap's arrow; nil: it is yours
 local kept   -- { m, x, y, tracked }: yours from before, put back when the arrow is done
@@ -22,7 +22,7 @@ local function Point()
 end
 
 local function Same(a, b)
-    return a and b and a.m == b.m and math.abs(a.x - b.x) < 0.0005 and math.abs(a.y - b.y) < 0.0005 or false
+    return a ~= nil and b ~= nil and Geo.Same(a.m, a.x, a.y, b.m, b.x, b.y)
 end
 
 local function Tracked()
@@ -124,9 +124,7 @@ end
 local function Link()
     local link = C_Map.GetUserWaypointHyperlink()
     if not link then return end
-    local insert = ChatFrameUtil and ChatFrameUtil.InsertLink or ChatEdit_InsertLink
-    local open = ChatFrameUtil and ChatFrameUtil.OpenChat or ChatFrame_OpenChat
-    if not (insert and insert(link)) and open then open(link) end
+    ns.InsertInChat(link)
     PlaySound(SOUNDKIT.UI_MAP_WAYPOINT_CHAT_SHARE)
 end
 
@@ -184,14 +182,13 @@ function P:Tooltip(pin, tip)
     local p, mapID, x, y = pin.point, Geo.ZoneAt(pin.u, pin.v)
     if Geo.Kind(p.m) == "zone" or Geo.Kind(p.m) == "city" then mapID, x, y = p.m, p.x, p.y end
     tip:SetText(L.GAME_PIN, 1, 0.82, 0)
-    if mapID then tip:AddLine(("%s  %s"):format(Geo.Name(mapID), ns.Coords(x, y)), 1, 1, 1) end
-    tip:AddLine(Tracked() and L.GAME_PIN_HINT_ACTIVE or L.GAME_PIN_HINT, 0.6, 0.6, 0.6, true)
+    if mapID then tip:AddLine(Geo.Where(mapID, x, y), 1, 1, 1) end
+    ns.Hint(tip, Tracked() and L.GAME_PIN_HINT_ACTIVE or L.GAME_PIN_HINT, true)
 end
 
 function P:OnClick(pin, button)
     if button == "RightButton" then
-        if not MenuUtil then return end
-        MenuUtil.CreateContextMenu(pin, function(_, root)
+        ns.ContextMenu(pin, function(_, root)
             root:CreateTitle(L.GAME_PIN)
             Fill(root)
         end)
@@ -210,11 +207,10 @@ function GP.Entry(root)
     if not u then return false end
     local zone = Geo.Kind(p.m) and p.m or Geo.ZoneAt(u, v)
     local entry = root:CreateButton(("%s |cff999999(%s)|r"):format(L.GAME_PIN, zone and Geo.Name(zone) or "?"))
-    entry:CreateButton(L.SHOW_ON_MAP, function() ns.Map.GoTo(u, v, math.max(ns.Map.Zoom(), 6)) end)
+    entry:CreateButton(L.SHOW_ON_MAP, function() ns.Map.Show(u, v) end)
     Fill(entry)
     return true
 end
 
 ns.On("USER_WAYPOINT_UPDATED", GP.Update)
 ns.On("SUPER_TRACKING_CHANGED", GP.Update)
-ns.On("ZMAP_OPTION", function(key) if key == "pins" then GP.Update() end end)

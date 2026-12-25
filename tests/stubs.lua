@@ -7,7 +7,7 @@ STATE = {
     player = { inst = 0, wx = -9050, wy = -50, facing = 0, level = 12, class = "WARRIOR", faction = "Alliance" },
     group = {}, guild = true, combat = false, instance = false, ctrl = false, shift = false, moving = false,
     onTaxi = false, dead = false, ghost = false, explored = "half", printed = {}, errors = {}, sent = {},
-    sounds = 0, chat = {}, menus = {}, tooltip = {}, bindings = {}, unknown = {}, timers = {},
+    sounds = 0, chat = {}, tooltip = {}, bindings = {}, unknown = {}, timers = {},
 }
 
 local unknown = STATE.unknown
@@ -155,7 +155,14 @@ function Widget:Rect()
             local cx = (l + r) / 2 + p.x
             return cx - w / 2, t + p.y, cx + w / 2, t + p.y - h
         end
+        if p.relPoint:find("RIGHT") then l = r end
+        if p.relPoint:find("BOTTOM") then t = b end
         return l + p.x, t + p.y, l + p.x + w, t + p.y - h
+    end
+    p = self.points.BOTTOMLEFT
+    if p then
+        local l, _, _, b = p.rel:Rect()
+        return l + p.x, b + p.y + h, l + p.x + w, b + p.y
     end
     return 0, h, w, 0
 end
@@ -169,6 +176,7 @@ function Widget:GetWidth() return (self:GetSize()) end
 function Widget:GetHeight() return select(2, self:GetSize()) end
 function Widget:GetLeft() return (self:Rect()) end
 function Widget:GetTop() return select(2, self:Rect()) end
+function Widget:GetRight() return (select(3, self:Rect())) end
 function Widget:SetScript(n, f) self.scripts[n] = f end
 function Widget:GetScript(n) return self.scripts[n] end
 function Widget:HookScript(n, f)
@@ -488,45 +496,8 @@ function BNet_GetBNetIDAccount(name)
     for _, f in ipairs(STATE.bnFriends or {}) do if f.accountName == name then return f.bnetAccountID end end
 end
 
--- the right-click menus: the scenario reads what they offer and picks an entry by its text
-local Description = {}
-Description.__index = Description
-local function Desc(text, kind, fn, a, b) return setmetatable({ text = text, kind = kind, fn = fn, a = a, b = b, items = {} }, Description) end
-function Description:CreateTitle(t) local d = Desc(t, "title") table.insert(self.items, d) return d end
-function Description:CreateButton(t, fn) local d = Desc(t, "button", fn) table.insert(self.items, d) return d end
-function Description:CreateCheckbox(t, get, set) local d = Desc(t, "check", set, get) table.insert(self.items, d) return d end
-function Description:CreateRadio(t, get, set) local d = Desc(t, "radio", set, get) table.insert(self.items, d) return d end
-function Description:CreateDivider() end
-function Description:SetEnabled(on) self.disabled = not on end
-MenuUtil = {
-    CreateContextMenu = function(owner, gen)
-        local root = Desc("root", "root")
-        gen(owner, root)
-        STATE.menu = root
-        table.insert(STATE.menus, root)
-        return root
-    end,
-}
--- pick an entry of the last menu by (part of) its text, following submenus: PICK("Compartir", "Con mi hermandad")
-function PICK(...)
-    local node = STATE.menu
-    for i = 1, select("#", ...) do
-        local want = select(i, ...)
-        local found
-        for _, item in ipairs(node.items) do
-            if item.text and item.text:find(want, 1, true) then found = item break end
-        end
-        assert(found, "menu has no entry '" .. want .. "'")
-        node = found
-    end
-    assert(node.fn, "menu entry has no action")
-    node.fn()
-end
-function MENU_TEXTS(node)
-    local out = {}
-    for _, item in ipairs((node or STATE.menu).items) do out[#out + 1] = item.text end
-    return table.concat(out, " | ")
-end
+-- the game's own menus: Zmap leaves them alone (Modules/Menu.lua says why)
+MenuUtil = { CreateContextMenu = function() table.insert(STATE.errors, "one of the game's menus opened") end }
 
 Settings = {
     RegisterCanvasLayoutCategory = function(frame, name) return { GetID = function() return 77 end, frame = frame } end,

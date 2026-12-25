@@ -109,18 +109,11 @@ function D.You()
     if you and you:IsShown() then return you.x, you.y, D.Current() and D.Current().floor end
 end
 
-local youWait = 0
-local function DungeonUpdate(_, elapsed)
-    youWait = youWait - elapsed
-    if youWait <= 0 then
-        youWait = 0.1
-        UpdateYou()
-    end
-end
-
 local function Start()
-    youWait = 0
-    if not D.Data(D.Current().inst).map and Finding() then return DungeonUpdate end   -- (a battleground says itself)
+    if not D.Data(D.Current().inst).map and Finding() then   -- (a battleground says itself)
+        local Look = ns.Every(0.1, UpdateYou)
+        return function(_, elapsed) Look(elapsed) end
+    end
     if you then you:Hide() end
 end
 table.insert(D.layers, { Start = Start, Stop = StopYou })

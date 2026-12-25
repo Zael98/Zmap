@@ -1,14 +1,10 @@
 -- Your party or raid on the map, in their class colours (the game gives their positions outside instances).
 local _, ns = ...
-local L, Geo = ns.L, ns.Geo
+local Geo = ns.Geo
 
 local P = ns.Pins.New("group", { level = 80, size = 14, option = "group" })
 
-function P:OnCreate(pin)
-    pin.label = pin:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    pin.label:SetPoint("TOP", pin, "BOTTOM", 0, -1)
-    pin.label:SetShadowOffset(1, -1)
-end
+function P:OnCreate(pin) pin.label = ns.Pins.Label(pin, "GameFontHighlightSmall") end
 
 local function Units()
     local list = {}
@@ -50,22 +46,15 @@ function P:Tooltip(pin, tip)
     local r, g, b = ns.ClassColor(class)
     tip:SetText(UnitName(pin.unit) or "?", r, g, b)
     tip:AddLine(LEVEL .. " " .. (UnitLevel(pin.unit) or "?"), 1, 1, 1)
-    tip:AddLine(("%s  %s"):format(Geo.Name(pin.mapID), ns.Coords(pin.x, pin.y)), 1, 0.82, 0)
+    tip:AddLine(Geo.Where(pin.mapID, pin.x, pin.y), 1, 0.82, 0)
     if UnitIsDeadOrGhost(pin.unit) then tip:AddLine(DEAD, 1, 0.3, 0.3) end
 end
 
 function P:OnClick(pin, button)
     if button == "LeftButton" and IsControlKeyDown() then
-        ns.Waypoints.Add(pin.mapID, pin.x, pin.y, UnitName(pin.unit), { navigate = true, temp = true })
+        ns.Waypoints.Go(pin.mapID, pin.x, pin.y, UnitName(pin.unit))
     end
 end
 
-local wait = 0
-ns.On("ZMAP_TICK", function(elapsed)
-    wait = wait - elapsed
-    if wait <= 0 then
-        wait = 0.5
-        P:Update()
-    end
-end)
+ns.On("ZMAP_TICK", ns.Every(0.5, function() P:Update() end))
 ns.On("GROUP_ROSTER_UPDATE", function() P:Update() end)

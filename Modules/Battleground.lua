@@ -3,7 +3,7 @@
 -- and the flags.
 local _, ns = ...
 local D = ns.Dungeon
-local IsSecret = issecretvalue or function() return false end
+local IsSecret = ns.IsSecret
 
 local units     -- the game's group frame (false: this client has none)
 local poiPins, flagPins = {}, {}
@@ -31,9 +31,7 @@ local function NewPin(size, level)
     pin:SetFrameLevel(art:GetFrameLevel() + level)
     pin.icon = pin:CreateTexture(nil, "ARTWORK")
     pin.icon:SetAllPoints()
-    pin.label = pin:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    pin.label:SetPoint("TOP", pin, "BOTTOM", 0, -1)
-    pin.label:SetShadowOffset(1, -1)
+    pin.label = ns.Pins.Label(pin, "GameFontNormalSmall")
     pin:SetScript("OnEnter", PinTooltip)
     pin:SetScript("OnLeave", GameTooltip_Hide)
     pin:SetScript("OnMouseUp", D.BackOnRightClick)
@@ -55,7 +53,7 @@ local function TrackObjectives()
     for _, id in ipairs(C_AreaPoiInfo.GetAreaPOIForMap(map) or {}) do
         local info = C_AreaPoiInfo.GetAreaPOIInfo(map, id)
         local key = info and info.name
-        if key and not IsSecret(key) then
+        if not IsSecret(key) and key then
             local s = states[key]
             if not s then
                 states[key] = { id = id, since = false }
@@ -70,7 +68,7 @@ end
 local function TimeLeft(d, id, name)
     if C_AreaPoiInfo.GetAreaPOISecondsLeft then
         local s = C_AreaPoiInfo.GetAreaPOISecondsLeft(id)
-        if s and not IsSecret(s) and s > 0 then return s end
+        if not IsSecret(s) and s and s > 0 then return s end
     end
     local st = states[name]
     if st and st.id == id and st.since and d.capture then
@@ -105,7 +103,7 @@ local function UpdatePOIs()
         local info = C_AreaPoiInfo.GetAreaPOIInfo(map, id)
         local x, y
         if info and info.position then x, y = info.position:GetXY() end
-        if x and not IsSecret(x) and not IsSecret(y) then
+        if not IsSecret(x, y) and x then
             n = n + 1
             local pin = poiPins[n] or NewPin(20, 2)
             poiPins[n] = pin
@@ -132,7 +130,7 @@ end
 local FLAG_AURAS = { 23333, 23335, 301089, 301091 }   -- Warsong Flag, Silverwing Flag, Horde Flag, Alliance Flag
 local function Named(unit)
     local name = UnitName(unit)
-    if name and not IsSecret(name) then return name, select(2, UnitClass(unit)) end
+    if not IsSecret(name) and name then return name, select(2, UnitClass(unit)) end
 end
 local function HasFlag(unit)
     if not (C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName) then return false end
@@ -172,7 +170,7 @@ local function UpdateFlags(elapsed)
         local x, y, texture
         if i <= count then x, y, texture = C_PvP.GetBattlefieldFlagPosition(i, map) end
         local pin = flagPins[i]
-        if x and texture and not IsSecret(x) and not IsSecret(y) then
+        if not IsSecret(x, y) and x and texture then
             pin = pin or NewPin(26, 4)
             flagPins[i] = pin
             pin.icon:SetTexture(texture)

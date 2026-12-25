@@ -14,11 +14,7 @@ local window
 local shown   -- the rare shown: { npc, name, m, x, y, u, v }
 
 function spot:OnCreate(pin)
-    pin.ring = pin:CreateTexture(nil, "BACKGROUND")
-    pin.ring:SetTexture("Interface\\Minimap\\UI-Minimap-Ping-Expand")
-    pin.ring:SetBlendMode("ADD")
-    pin.ring:SetPoint("CENTER")
-    pin.ring:SetSize(44, 44)
+    pin.ring = ns.Pins.Ring(pin, 44)
     pin.ring:SetVertexColor(1, 0.82, 0.25)
 end
 
@@ -61,8 +57,7 @@ end
 local function ItemClick(row)
     local _, link = C_Item.GetItemInfo(row.item)
     if not link or HandleModifiedItemClick(link) or not IsModifiedClick("CHATLINK") then return end
-    local open = ChatFrameUtil and ChatFrameUtil.OpenChat or ChatFrame_OpenChat   -- (no chat being written: a new one)
-    if open then open(link) end
+    ChatFrameUtil.OpenChat(link)   -- (no chat being written: a new one)
 end
 
 -- what an item is, in the game's words: "Head, Plate", "One-Handed Axes"
@@ -85,7 +80,7 @@ end
 local function Row(i)
     local row = CreateFrame("Button", nil, window)
     row:SetSize(WIDTH - 2 * PAD + 8, ROW)
-    row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    ns.Lights(row)
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(28, 28)
     row.icon:SetPoint("LEFT", 4, 0)
@@ -108,10 +103,7 @@ local function Create(frame)
     window:SetFrameLevel(frame.viewport:GetFrameLevel() + 220)   -- (over the side panels)
     window:SetClampedToScreen(true)
     window:EnableMouse(true)
-    window:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    window:SetBackdropColor(0.05, 0.05, 0.06, 0.95)
-    window:SetBackdropBorderColor(0.62, 0.55, 0.38, 0.9)
+    ns.Dark(window, 0.95, 0.9)
     window.title = Text(window, "GameFontNormal", WIDTH - PAD - 28)
     window.title:SetPoint("TOPLEFT", PAD, -9)
     window.about = Text(window, "GameFontHighlightSmall", WIDTH - 2 * PAD)
@@ -120,23 +112,19 @@ local function Create(frame)
     window.head = Text(window, "GameFontNormalSmall", WIDTH - 2 * PAD)
     window.head:SetPoint("TOPLEFT", window.about, "BOTTOMLEFT", 0, -7)
     window.go = ns.Button(window, L.NAVIGATE, 90, function()
-        ns.Waypoints.Add(shown.m, shown.x, shown.y, shown.name, { navigate = true, temp = true })
+        ns.Waypoints.Go(shown.m, shown.x, shown.y, shown.name)
     end)
-    window.go:SetWidth(math.min(WIDTH - 2 * PAD, (window.go:GetFontString() and window.go:GetFontString():GetStringWidth() or 60) + 24))
+    ns.FitButton(window.go, WIDTH - 2 * PAD)
     window.go:SetPoint("BOTTOMLEFT", PAD - 2, 8)
-    local close = CreateFrame("Button", nil, window, "UIPanelCloseButton")
-    close:SetSize(24, 24)
-    close:SetPoint("TOPRIGHT", -2, -2)
-    close:SetScript("OnClick", Close)
+    ns.CloseButton(window, Close)
     window.rows = {}
     window:Hide()
 end
 
 local function Fill()
-    local N, npc = ns.Npcs, shown.npc
-    local items, level = LOOT[npc] or {}, N.Level(npc)
+    local items = LOOT[shown.npc] or {}
     window.title:SetText(shown.name)
-    window.about:SetText((level ~= "" and (LEVEL .. " " .. level .. "  ") or "") .. (N.Elite(npc) and L.RARE_ELITE or L.RARE))
+    window.about:SetText(ns.Npcs.LevelText(shown.npc))
     window.head:SetText(#items > 0 and L.RARE_LOOT or L.RARE_NO_LOOT)
     local top = 62
     for i, item in ipairs(items) do
