@@ -23,6 +23,7 @@
 ## X-License: GPL-3.0 (the NPC, quest and object data come from Questie, GPL-3.0; the rares' loot, from AllTheThings, MIT)
 
 Locales.lua
+Locales\esES.lua
 Locales\deDE.lua
 Locales\frFR.lua
 Locales\ptBR.lua
@@ -63,18 +64,23 @@ Data\QuestText\ruRU.lua [AllowLoadTextLocale ruRU]
 Data\QuestText\zhCN.lua [AllowLoadTextLocale zhCN]
 Data\QuestText\zhTW.lua [AllowLoadTextLocale zhTW]
 
+# the map: its places, its art, what is put on it, its view and its window
 Geo.lua
 Art.lua
 Exploration.lua
+Terrain.lua
 CaveArt.lua
 Pins.lua
 Map.lua
+MapWindow.lua
 
+# zone names, you, your group, your guild
 Modules\Comm.lua
 Modules\Labels.lua
 Modules\Player.lua
 Modules\Group.lua
 Modules\Guild.lua
+# pins, the arrow, the right-click menus
 Modules\GamePin.lua
 Modules\Arrow.lua
 Modules\Dialogs.lua
@@ -83,6 +89,7 @@ Modules\Waypoints.lua
 Modules\PinSharing.lua
 Modules\TomTom.lua
 Modules\Corpse.lua
+# flights, dungeon entrances, boats
 Modules\Flights.lua
 Modules\FlightTimer.lua
 Modules\FlightAdvice.lua
@@ -90,11 +97,19 @@ Modules\Journal.lua
 Modules\Dungeons.lua
 Modules\Transports.lua
 Modules\Sailings.lua
+# the game's quests
 Modules\QuestLog.lua
 Modules\Quests.lua
+# herbs, ore, fishing pools
+Modules\GatherNodes.lua
+Modules\GatherFinds.lua
 Modules\Gather.lua
 Modules\GatherRoute.lua
+# NPCs
 Modules\Npcs.lua
+Modules\NpcNames.lua
+Modules\NpcMarks.lua
+# the data's quests, your group's, and the quest log
 Modules\QuestContent.lua
 Modules\QuestMap.lua
 Modules\QuestRules.lua
@@ -107,18 +122,27 @@ Modules\QuestRows.lua
 Modules\QuestList.lua
 Modules\QuestDetails.lua
 Modules\QuestPanel.lua
+# rares, townsfolk
 Modules\Rares.lua
 Modules\RareLoot.lua
+Modules\FolkTypes.lua
 Modules\Townsfolk.lua
+# the maps of dungeons, battlegrounds and caves
 Modules\Dungeon.lua
 Modules\Battleground.lua
 Modules\DungeonYou.lua
 Modules\Caves.lua
+# the minimap's marks, HandyNotes' pins
 Modules\Minimap.lua
 Modules\HandyNotes.lua
+# the way there, the search, /zmap diag
 Modules\Route.lua
+Modules\RoutePlan.lua
 Modules\Search.lua
+Modules\SearchBox.lua
 Modules\Diag.lua
 
+# the layers and the options, the key bindings
 Options.lua
+LayersPanel.lua
 Bindings.lua

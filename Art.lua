@@ -12,7 +12,8 @@
 -- An isle (a zone on an instance of its own, Zephras Isle) is in no art underneath: its zone is drawn from the
 -- world's zoom on.
 -- Zones and cities are built the first time they come into view, and hidden out of it.
--- The caves are in CaveArt.lua, and what you have explored in Exploration.lua: both in ns.Art too.
+-- The terrain is in Terrain.lua, the caves in CaveArt.lua and what you have explored in Exploration.lua: all in ns.Art
+-- too.
 local _, ns = ...
 local Geo = ns.Geo
 local Art = {}
@@ -21,16 +22,13 @@ ns.Art = Art
 local W, H = Geo.W, Geo.H       -- (every map's own art has these many pixels too)
 local TILE = 256
 local MASKS = ns.MEDIA .. "Masks\\"
-local MAX_TILES = 90            -- minimap tiles at once (more means we are too far out for them anyway)
 local WHITE = { 1, 1, 1 }
 local DIM = { 0.78, 0.76, 0.72 } -- unexplored overlays, when dimmed (with some of their colour taken out)
 local MARK = { 1, 0.5, 0.2 }     -- ... when highlighted: each area you have still to discover stands out in its shape
 local DIM_DESAT = 0.35
-local SEAM = 1 + 1 / 256         -- terrain tiles overlap by a hair, so no seam shows between them
 
-local worldFrame, contFrame, zoneRoot, isleRoot, terrainRoot, cityRoot
+local worldFrame, contFrame, zoneRoot, isleRoot, cityRoot
 local zones, cities = {}, {}
-local terrain, terrainPool = {}, {}   -- [tile key] = texture in use; spare textures
 
 local function Smooth(a, b, x)
     local t = math.max(0, math.min(1, (x - a) / (b - a)))
@@ -151,6 +149,7 @@ local function Paint(tex, undiscovered, tint)
     tex:SetDesaturation(mode == "dim" and DIM_DESAT or 0)
     tex:SetShown(mode ~= "hide")
 end
+Art.Paint = Paint
 
 local function ApplyZone(mapID)
     local z = zones[mapID]
@@ -186,18 +185,6 @@ local function BuildZone(mapID)
     return z
 end
 
--- a terrain tile where you have not been follows "Unexplored areas" like the map: dimmed, or not shown with "hide
--- them"; it counts as discovered if any of its points (middle, corners) is
-local function ApplyTerrainTile(tex)
-    local unseen = false
-    for _, p in ipairs(tex.points) do
-        local state = Art.Exploration(p[1], p[2])
-        if state == "seen" then unseen = false break end
-        if state == "unseen" then unseen = true end
-    end
-    Paint(tex, unseen)
-end
-
 -- a city's own map: dimmed or hidden while you have not discovered its place on its zone's map
 local function ApplyCity(mapID)
     local undiscovered = Art.CityExploration(mapID) == "unseen"
@@ -218,7 +205,7 @@ function Art.Init(canvas)
     contFrame = Layer(canvas, base + 2)
     zoneRoot = Layer(canvas, base + 3)          -- its zones' halos, cores and overlays: + 1, + 2, + 3
     isleRoot = Layer(canvas, base + 3)          -- the isles' (as the zones', never faded)
-    terrainRoot = Layer(canvas, base + 8)
+    Art.InitTerrain(Layer(canvas, base + 8))
     cityRoot = Layer(canvas, base + 9)          -- its cities: + 1
     Art.InitCaves(Layer(canvas, base + 10))     -- the land dimmed under the caves; the caves: + 1
     Tiles(worldFrame, ns.WORLD, "BACKGROUND", 0)
@@ -234,66 +221,8 @@ end
 -- Following the view
 --------------------------------------------------------------------------------------------------------------
 
--- the first and last row (or column) of a world's 64 that a stretch of it (yards) reaches into
-local function Rows(a, b)
-    return math.max(0, math.floor(32 - math.max(a, b) / Geo.ADT)), math.min(63, math.floor(32 - math.min(a, b) / Geo.ADT))
-end
-
--- the tiles in view: wanted[instance * 4096 + row * 64 + column] = its file (kept between updates: no garbage)
-local wanted = {}
-local function FindTiles(u0, v0, u1, v1)
-    local count = 0
-    for instance in pairs(ns.WORLD_TRANSFORM) do
-        local files = ns.MINIMAP[instance]
-        local north, west = Geo.ToYards(instance, u0, v0)
-        local south, east = Geo.ToYards(instance, u1, v1)
-        local row0, row1 = Rows(north, south)
-        local col0, col1 = Rows(west, east)
-        if files and (row1 - row0 + 1) * (col1 - col0 + 1) <= MAX_TILES then
-            for row = row0, row1 do
-                for col = col0, col1 do
-                    local fileID = files[row * 64 + col]
-                    if fileID and count < MAX_TILES then
-                        count = count + 1
-                        wanted[instance * 4096 + row * 64 + col] = fileID
-                    end
-                end
-            end
-        end
-    end
-end
-
-local function UpdateTerrain(u0, v0, u1, v1, alpha)
-    wipe(wanted)
-    if alpha > 0.01 then FindTiles(u0, v0, u1, v1) end
-    for key, tex in pairs(terrain) do
-        if not wanted[key] then
-            tex:Hide()
-            terrain[key] = nil
-            terrainPool[#terrainPool + 1] = tex
-        end
-    end
-    for key, fileID in pairs(wanted) do
-        if not terrain[key] then
-            local instance, row, col = math.floor(key / 4096), math.floor(key % 4096 / 64), key % 64
-            local u, v = Geo.FromYards(instance, (32 - row) * Geo.ADT, (32 - col) * Geo.ADT)
-            local du, dv = Geo.TileSize(instance)
-            local tex = table.remove(terrainPool) or terrainRoot:CreateTexture(nil, "ARTWORK")
-            tex:SetTexture(fileID, nil, nil, "TRILINEAR")
-            tex:SetSize(du * W * SEAM, dv * H * SEAM)
-            tex:ClearAllPoints()
-            tex:SetPoint("TOPLEFT", terrainRoot, "TOPLEFT", u * W, -v * H)
-            tex.points = { { u + du / 2, v + dv / 2 }, { u, v }, { u + du, v }, { u, v + dv }, { u + du, v + dv } }
-            ApplyTerrainTile(tex)
-            terrain[key] = tex
-        end
-    end
-    terrainRoot:SetAlpha(alpha)
-    terrainRoot:SetShown(alpha > 0.01)
-end
-
 -- for /zmap diag: zones and cities built, terrain tiles in use
-function Art.Stats() return ns.Count(zones), ns.Count(cities), ns.Count(terrain) end
+function Art.Stats() return ns.Count(zones), ns.Count(cities), Art.CountTerrain() end
 
 function Art.Update()
     if not worldFrame then return end
@@ -340,7 +269,7 @@ function Art.Update()
         end
     end
     local terrainA = ns.Opt("minimap") and Smooth(11, 18, z) or 0
-    UpdateTerrain(u0, v0, u1, v1, terrainA)
+    Art.UpdateTerrain(u0, v0, u1, v1, terrainA)
     Art.UpdateCaves(vl, vt, vr, vb, left, top, right, bottom)
 end
 
@@ -350,7 +279,7 @@ ns.On("ZMAP_VIEW", Art.Update)
 local function ApplyAll()
     for id in pairs(zones) do ApplyZone(id) end
     for id in pairs(cities) do ApplyCity(id) end
-    for _, tex in pairs(terrain) do ApplyTerrainTile(tex) end
+    Art.PaintTerrain()
 end
 
 ns.On("MAP_EXPLORATION_UPDATED", function()
