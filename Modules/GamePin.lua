@@ -190,8 +190,7 @@ end
 
 function P:OnClick(pin, button)
     if button == "RightButton" then
-        if not MenuUtil then return end
-        MenuUtil.CreateContextMenu(pin, function(_, root)
+        ns.ContextMenu(pin, function(_, root)
             root:CreateTitle(L.GAME_PIN)
             Fill(root)
         end)
