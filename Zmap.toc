@@ -97,9 +97,15 @@ Modules\GatherRoute.lua
 Modules\Npcs.lua
 Modules\QuestContent.lua
 Modules\QuestMap.lua
+Modules\QuestRules.lua
+Modules\QuestAreas.lua
+Modules\QuestMarks.lua
 Modules\QuestGroup.lua
 Modules\QuestUnits.lua
 Modules\QuestLead.lua
+Modules\QuestRows.lua
+Modules\QuestList.lua
+Modules\QuestDetails.lua
 Modules\QuestPanel.lua
 Modules\Rares.lua
 Modules\RareLoot.lua

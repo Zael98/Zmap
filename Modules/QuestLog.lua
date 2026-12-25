@@ -1,5 +1,5 @@
 -- Your quest log, for the modules that show its quests (on its panel, the map, the minimap, NPCs, your group's): which
--- are in it, how each one's line reads, what is left of it, tracking it.
+-- are in it, how each one's line reads, what is left of it; tracking, sharing, abandoning and linking them.
 local _, ns = ...
 local L = ns.L
 local Log = {}
@@ -121,4 +121,106 @@ function Log.Watch(id)
     end
     C_QuestLog.AddQuestWatch(id)
     return true
+end
+
+function Log.ToggleWatch(id)
+    if Log.IsWatched(id) then C_QuestLog.RemoveQuestWatch(id) else Log.Watch(id) end
+end
+
+-- several quests tracked, or untracked
+function Log.WatchAll(quests, on)
+    for _, id in ipairs(quests) do
+        local watched = Log.IsWatched(id)
+        if on and not watched and not Log.Watch(id) then break end
+        if not on and watched then C_QuestLog.RemoveQuestWatch(id) end
+    end
+end
+
+-- By itself (options): a quest you take is tracked; one whose objectives are done is no longer
+ns.On("QUEST_ACCEPTED", function(a, b)
+    local id = b or a   -- (Blizzard's mainline: the quest; classic clients: its log index, then the quest)
+    if ns.Opt("autoTrack") and type(id) == "number" and C_QuestLog.AddQuestWatch then C_QuestLog.AddQuestWatch(id) end
+end)
+
+local wasDone   -- the quests ready to turn in last time (nil: not looked yet, nothing untracked the first time)
+local function Untrack()
+    local now = {}
+    for _, e in ipairs(Log.Entries()) do
+        if C_QuestLog.IsComplete(e.id) then now[e.id] = true end
+    end
+    if wasDone and ns.Opt("autoUntrack") then
+        for id in pairs(now) do
+            if not wasDone[id] and Log.IsWatched(id) then C_QuestLog.RemoveQuestWatch(id) end
+        end
+    end
+    wasDone = now
+end
+ns.On("QUEST_LOG_UPDATE", ns.Debounce(0.3, Untrack))
+
+--------------------------------------------------------------------------------------------------------------
+-- Sharing, abandoning, linking
+--------------------------------------------------------------------------------------------------------------
+
+-- whether a quest can be shared now, by Blizzard's own rule (its quest log): the quest can be shared, you are in a
+-- group, and it is not disabled for this session
+function Log.CanShare(id)
+    if not IsInGroup() then return false end
+    if C_QuestLog.IsQuestDisabledForSession and C_QuestLog.IsQuestDisabledForSession(id) then return false end
+    return not C_QuestLog.IsPushableQuest or C_QuestLog.IsPushableQuest(id) == true
+end
+
+-- shared with your group, abandoned: as Blizzard's quest log does it (its own confirmation)
+function Log.Share(id)
+    if not Log.CanShare(id) then return end
+    if QuestMapQuestOptions_ShareQuest then
+        QuestMapQuestOptions_ShareQuest(id)
+    else
+        QuestLogPushQuest(C_QuestLog.GetLogIndexForQuestID(id))
+    end
+end
+
+function Log.Abandon(id)
+    if QuestMapQuestOptions_AbandonQuest then
+        QuestMapQuestOptions_AbandonQuest(id)
+        return
+    end
+    Log.WhileSelected(id, function()
+        C_QuestLog.SetAbandonQuest()
+        StaticPopup_Show("ABANDON_QUEST", ns.QuestMap.Title(id))
+    end)
+end
+
+-- its link into the chat; false: the game has none
+function Log.Link(id)
+    local link = GetQuestLink and GetQuestLink(id)
+    if not link then return false end
+    ns.InsertInChat(link)
+    return true
+end
+
+-- a quest's page on Wowhead (Forever's database, in your language): an addon cannot open a browser, so the address
+-- waits in a box to copy
+local WOWHEAD_LANG = { deDE = "de/", esES = "es/", esMX = "es/", frFR = "fr/", itIT = "it/", ptBR = "pt/", ruRU = "ru/",
+    koKR = "ko/", zhCN = "cn/", zhTW = "tw/" }
+local function WowheadURL(id)
+    return ("https://www.wowhead.com/%sforever/quest=%d"):format(WOWHEAD_LANG[GetLocale()] or "", id)
+end
+
+function Log.CopyWowhead(id)
+    if not StaticPopupDialogs then return end
+    StaticPopupDialogs.ZMAP_COPY_URL = StaticPopupDialogs.ZMAP_COPY_URL or {
+        text = "%s", button1 = CLOSE or "Close", hasEditBox = true, editBoxWidth = 320,
+        timeout = 0, whileDead = true, hideOnEscape = true,
+        OnShow = function(self, data)
+            local edit = self.editBox or (self.GetEditBox and self:GetEditBox())
+            if edit then
+                edit:SetText(data)
+                edit:HighlightText()
+                edit:SetFocus()
+            end
+        end,
+        EditBoxOnEscapePressed = function(edit) edit:GetParent():Hide() end,
+        EditBoxOnEnterPressed = function(edit) edit:GetParent():Hide() end,
+    }
+    StaticPopup_Show("ZMAP_COPY_URL", L.COPY_URL, nil, WowheadURL(id))
 end

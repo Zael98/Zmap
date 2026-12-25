@@ -1,7 +1,7 @@
 -- Your quests on the map as the game itself has them, the way Blizzard's map shows them: a mark where each one's
 -- objectives are (with its level, as in the quest log) or, once done, where to hand it in ("Blizzard: quest marks"), and
 -- its area ("Blizzard: quest areas"). A click opens the quest in Zmap's quest log (QuestPanel.lua; QuestLead.lua).
--- The marks of Zmap's own data are QuestMap.lua's.
+-- The marks of Zmap's own data are QuestMarks.lua's.
 local _, ns = ...
 local L, Geo, Log = ns.L, ns.Geo, ns.QuestLog
 
@@ -182,7 +182,7 @@ end
 
 function P:OnEnter(pin) hovered = pin.questID A:Update() end
 function P:OnLeave() hovered = nil A:Update() end
-function ns.QuestPointed()   -- (in the log: QuestMap.lua)
+function ns.QuestPointed()   -- (in the log: QuestMarks.lua)
     Dim()
     A:Update()
 end
@@ -269,6 +269,6 @@ end
 ns.On("QUEST_LOG_UPDATE", Changed)
 ns.On("QUEST_POI_UPDATE", Changed)
 ns.On("SUPER_TRACKING_CHANGED", Update)
-ns.On("ZMAP_TRACKING", Update)   -- (what you track changed: QuestMap.lua)
+ns.On("ZMAP_TRACKING", Update)   -- (what you track changed: QuestMarks.lua)
 ns.On("ZMAP_QUESTS", function() P:Update() end)   -- (the log's order, and so its colours)
 ns.On("ZMAP_PANELS", function() A:Update() end)   -- (a quest's details opened or closed)
