@@ -19,11 +19,7 @@ end
 
 local P = ns.Pins.New("guild", { level = 70, size = 13, option = "guild" })
 
-function P:OnCreate(pin)
-    pin.label = pin:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    pin.label:SetPoint("TOP", pin, "BOTTOM", 0, -1)
-    pin.label:SetShadowOffset(1, -1)
-end
+function P:OnCreate(pin) pin.label = ns.Pins.Label(pin, "GameFontHighlightSmall") end
 
 function P:Refresh()
     self:ReleaseAll()
@@ -53,13 +49,13 @@ function P:Tooltip(pin, tip)
     local r, g, b = ns.ClassColor(m.class)
     tip:SetText(pin.name, r, g, b)
     tip:AddLine(L.GUILDMATE_LEVEL:format(m.level or "?"), 1, 1, 1)
-    tip:AddLine(("%s  %s"):format(Geo.Name(m.m), ns.Coords(m.x, m.y)), 1, 0.82, 0)
-    tip:AddLine(L.SEEN_AGO:format(math.floor(GetTime() - m.t)), 0.6, 0.6, 0.6)
+    tip:AddLine(Geo.Where(m.m, m.x, m.y), 1, 0.82, 0)
+    ns.Hint(tip, L.SEEN_AGO:format(math.floor(GetTime() - m.t)))
 end
 
 function P:OnClick(pin, button)
     if button == "LeftButton" and IsControlKeyDown() then
-        ns.Waypoints.Add(pin.member.m, pin.member.x, pin.member.y, pin.name, { navigate = true, temp = true })
+        ns.Waypoints.Go(pin.member.m, pin.member.x, pin.member.y, pin.name)
     end
 end
 
@@ -86,8 +82,7 @@ end
 
 ns.On("CHAT_MSG_ADDON", function(prefix, text, channel, sender)
     if prefix ~= OPENMAP or channel ~= "GUILD" or not text or not sender then return end
-    if issecretvalue and (issecretvalue(text) or issecretvalue(sender)) then return end
-    if ns.IsMe(sender) then return end
+    if ns.IsSecret(text, sender) or ns.IsMe(sender) then return end
     local kind, m, x, y, class, level = strsplit("\t", text)
     if kind == "L0" then
         if members[sender] then
@@ -106,14 +101,9 @@ ns.On("CHAT_MSG_ADDON", function(prefix, text, channel, sender)
     P:Update()
 end)
 
-local function OpenMapLoaded()
-    local loaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
-    return loaded and loaded("OpenMap")
-end
-
 -- ... to OpenMap users (unless OpenMap runs here too: it says it itself)
 local function TellOpenMap(text)
-    if OpenMapLoaded() or not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then return end
+    if ns.HasAddon("OpenMap") or not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then return end
     return pcall(C_ChatInfo.SendAddonMessage, OPENMAP, text, "GUILD")
 end
 
@@ -130,15 +120,15 @@ local function Broadcast(force)
     if not ns.db or not IsInGuild() then return end
     if not ns.Opt("shareGuild") or IsInInstance() then return StopOpenMap() end
     if InCombatLockdown() then return end
-    local _, _, m, x, y = Geo.UnitPosition("player")
+    local m, x, y = Geo.Here()
     if not m then return end
     local now = GetTime()
     local moved = last.m ~= m or math.abs((last.x or 0) - x) > 0.002 or math.abs((last.y or 0) - y) > 0.002
     if not force and not moved and now - (last.t or 0) < QUIET then return end
-    local level, class = UnitLevel("player"), select(2, UnitClass("player"))
-    if Comm.Send("P", "GUILD", nil, m, ("%.4f"):format(x), ("%.4f"):format(y), level, class) then
+    local level, class = ns.You.Level(), ns.You.Class()
+    if Comm.Send("P", "GUILD", nil, m, x, y, level, class) then
         last.m, last.x, last.y, last.t = m, x, y, now
-        if TellOpenMap(("L1\t%d\t%.4f\t%.4f\t%s\t%d"):format(m, x, y, class or "", level or 0)) then
+        if TellOpenMap(("L1\t%d\t%.4f\t%.4f\t%s\t%d"):format(m, x, y, class or "", level)) then
             toldOpenMap = true
         end
     end
@@ -157,14 +147,7 @@ ns.On("PLAYER_LOGIN", function()
 end)
 
 -- the list fades as people go quiet, even with nothing new arriving
-local wait = 0
-ns.On("ZMAP_TICK", function(elapsed)
-    wait = wait - elapsed
-    if wait <= 0 then
-        wait = 5
-        P:Update()
-    end
-end)
+ns.On("ZMAP_TICK", ns.Every(5, function() P:Update() end))
 
 --------------------------------------------------------------------------------------------------------------
 -- Guildmates without Zmap: the game only says which zone they are in (the guild roster), so they stand
@@ -182,11 +165,7 @@ local function ZoneOf(name)
     return name and zoneByName[name]
 end
 
-function Z:OnCreate(pin)
-    pin.label = pin:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    pin.label:SetPoint("TOP", pin, "BOTTOM", 0, -1)
-    pin.label:SetShadowOffset(1, -1)
-end
+function Z:OnCreate(pin) pin.label = ns.Pins.Label(pin, "GameFontDisableSmall") end
 
 function Z:Refresh()
     self:ReleaseAll()

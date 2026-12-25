@@ -13,7 +13,7 @@ local SERVICES = { "innkeeper", "vendor", "repair", "trainer", "flight", "banker
     "battlemaster", "guildbank", "mailbox" }
 local PROFESSION_WORDS = { "alchemy", "blacksmith", "enchant", "engineer", "herbalis", "leatherwork", "mining",
     "skinning", "tailor", "cook", "first aid", "fishing" }
-local IsSecret = issecretvalue or function() return false end
+local IsSecret = ns.IsSecret
 
 -- N.OnLearn(id), when set (the search), hears of each name learned
 local function Has(flags, i) return math.floor(flags / 2 ^ (i - 1)) % 2 == 1 end
@@ -67,38 +67,37 @@ function N.Title(id)
 end
 
 local function Learn(id, name, title)
-    if not (id and NPCS[id]) or not name or name == "" or IsSecret(name) then return end
+    if not (id and NPCS[id]) or IsSecret(name) or not name or name == "" then return end
     local names, titles = Book("npcNames"), Book("npcTitles")
-    local newTitle = title and title ~= "" and not IsSecret(title) and titles[id] ~= title
+    local newTitle = not IsSecret(title) and title and title ~= "" and titles[id] ~= title
     if names[id] == name and not newTitle then return end
     names[id] = name
     if newTitle then titles[id] = title end
     if N.OnLearn then N.OnLearn(id) end
 end
 
-local function NpcID(guid)
-    if not guid or IsSecret(guid) then return end
-    local kind, _, _, _, _, id = strsplit("-", guid)
-    if kind == "Creature" then return tonumber(id) end
-end
-
--- the title line of a unit's (or a link's) tooltip, if it has one
+-- the title line ("Weapon Merchant") of a unit's (or a link's) tooltip, if it has one
 local function TitleOf(data)
     local line = data and data.lines and data.lines[2]
     local text = line and line.leftText
-    if not text or IsSecret(text) or text:find(LEVEL, 1, true) or text:find("%d") then return end
+    if IsSecret(text) or not text or text:find(LEVEL, 1, true) or text:find("%d") then return end   -- (the level's line: none)
     return text
+end
+
+function N.UnitTitle(unit)
+    if not (C_TooltipInfo and C_TooltipInfo.GetUnit) then return end
+    local ok, data = pcall(C_TooltipInfo.GetUnit, unit)
+    return ok and TitleOf(data) or nil
 end
 
 local function LearnUnit(unit, withTitle)
     if ENGLISH[GetLocale()] or not UnitExists(unit) or UnitIsPlayer(unit) then return end
-    local id = NpcID(UnitGUID(unit))
+    local id = ns.NpcID(UnitGUID(unit))
     if not id or not NPCS[id] then return end
     local title
     local titles = Book("npcTitles")
-    if withTitle and titles[id] == nil and C_TooltipInfo and C_TooltipInfo.GetUnit then   -- (once: a tooltip's data is big)
-        local ok, data = pcall(C_TooltipInfo.GetUnit, unit)
-        title = ok and TitleOf(data)
+    if withTitle and titles[id] == nil then   -- (once: a tooltip's data is big)
+        title = N.UnitTitle(unit)
         if not title then titles[id] = false end
     end
     Learn(id, UnitName(unit), title)
@@ -117,28 +116,22 @@ end
 
 local function SeeTarget()
     if not UnitExists("target") or UnitIsPlayer("target") then return end
-    local id = NpcID(UnitGUID("target"))
+    local id = ns.NpcID(UnitGUID("target"))
     if not id or NPCS[id] or IsInInstance() then return end
     local ok, near = pcall(CheckInteractDistance, "target", 4)   -- (out of combat only)
     if not (ok and near) then return end
     local name = UnitName("target")
-    if not name or IsSecret(name) then return end
-    local _, _, m, x, y = Geo.UnitPosition("player")
+    if IsSecret(name) or not name then return end
+    local m, x, y = Geo.Here()
     if not m then return end
-    local title
-    if C_TooltipInfo and C_TooltipInfo.GetUnit then
-        local ok2, data = pcall(C_TooltipInfo.GetUnit, "target")
-        title = ok2 and TitleOf(data) or nil
-    end
-    if Remember(id, name, title, m, x, y) and ns.Opt("shareFinds") then
-        ns.Comm.Send("S", "GUILD", nil, id, m, ("%.4f"):format(x), ("%.4f"):format(y), name, title or "")
-    end
+    local title = N.UnitTitle("target")
+    if Remember(id, name, title, m, x, y) then ns.Comm.ShareFind("S", id, m, x, y, name, title) end
 end
 
-ns.Comm.On("S", function(sender, channel, id, m, x, y, name, title)
+ns.Comm.OnFind("S", function(who, id, m, x, y, name, title)
     id, m, x, y = tonumber(id), tonumber(m), tonumber(x), tonumber(y)
-    if channel ~= "GUILD" or not (id and m and x and y and Geo.Kind(m)) or NPCS[id] or not name or name == "" then return end
-    Remember(id, name, title ~= "" and title or nil, m, x, y, Ambiguate(sender, "short"))
+    if not (id and m and x and y and Geo.Kind(m)) or NPCS[id] or not name or name == "" then return end
+    Remember(id, name, title ~= "" and title or nil, m, x, y, who)
 end)
 
 ns.On("NAME_PLATE_UNIT_ADDED", function(unit) LearnUnit(unit) end)
@@ -164,7 +157,7 @@ local function Query(id)
     local ok, data = pcall(C_TooltipInfo.GetHyperlink, ("unit:Creature-0-0-0-0-%d-0000000000"):format(id))
     local line = ok and data and data.lines and data.lines[1]
     local name = line and line.leftText
-    if name and name ~= "" and not IsSecret(name) and not name:find("^%?") then
+    if not IsSecret(name) and name and name ~= "" and not name:find("^%?") then
         stats.answered = stats.answered + 1
         Learn(id, name, TitleOf(data))
         return true
@@ -297,6 +290,14 @@ function N.Level(id) return NPCS[id] and NPCS[id][5] or "" end
 function N.Rare(id) return NPCS[id] and NPCS[id][6] % 2 == 1 end
 function N.Elite(id) return NPCS[id] and NPCS[id][6] >= 2 end
 
+-- its level and rank, in words: "Level 24  Rare elite" ("": not known)
+function N.LevelText(id)
+    local words, level, elite = {}, N.Level(id), N.Elite(id)
+    if level ~= "" then words[1] = LEVEL .. " " .. level end
+    if N.Rare(id) then words[#words + 1] = elite and L.RARE_ELITE or L.RARE elseif elite then words[#words + 1] = L.ELITE end
+    return table.concat(words, "  ")
+end
+
 -- what kind of townsfolk an NPC is, by its main service (nil: none we show)
 local ORDER = { "innkeeper", "banker", "auctioneer", "stable", "spirit", "trainer", "repair", "vendor" }
 function N.Kind(id)
@@ -376,7 +377,7 @@ function rares:Refresh()
             list[#list + 1], list[#list + 2] = u * Geo.W, v * Geo.H
             local pin = self:Acquire()
             pin.icon:SetAtlas(N.Elite(r.id) and "VignetteKillElite" or "VignetteKill")
-            pin.icon:SetDesaturated(ns.RareDead ~= nil and ns.RareDead(r.id))   -- (dead, not back yet)
+            pin.icon:SetDesaturated(ns.RareDead(r.id))   -- (dead, not back yet)
             pin.npc, pin.m, pin.x, pin.y = r.id, r.m, r.x, r.y
             self:Place(pin, u, v)
         end
@@ -392,29 +393,26 @@ local function NpcTooltip(pin, tip)
     if title ~= "" then tip:AddLine(title, 1, 0.82, 0) end
     local services = N.ServiceText(id)
     if services ~= "" then tip:AddLine(services, 0.7, 0.9, 1, true) end
-    local level = N.Level(id)
-    local rank = N.Rare(id) and (N.Elite(id) and L.RARE_ELITE or L.RARE) or (N.Elite(id) and L.ELITE or nil)
-    if level ~= "" or rank then
-        tip:AddLine(((level ~= "" and (LEVEL .. " " .. level) or "") .. (rank and ("  " .. rank) or "")), 0.8, 0.8, 0.8)
-    end
-    tip:AddLine(("%s  %s"):format(Geo.Name(pin.m), ns.Coords(pin.x, pin.y)), 0.6, 0.6, 0.6)
+    local level = N.LevelText(id)
+    if level ~= "" then tip:AddLine(level, 0.8, 0.8, 0.8) end
+    ns.Hint(tip, Geo.Where(pin.m, pin.x, pin.y))
     local seen = not NPCS[id] and Seen(id)
     if seen and seen.by then tip:AddLine(L.FOUND_BY:format(seen.by), 0.6, 0.8, 1) end
-    if N.Rare(id) and ns.RareTooltip then ns.RareTooltip(tip, id) end
-    tip:AddLine(L.CTRL_NAVIGATE, 0.6, 0.6, 0.6)
+    if N.Rare(id) then ns.RareTooltip(tip, id) end
+    ns.Hint(tip, L.CTRL_NAVIGATE)
 end
 N.Tooltip = NpcTooltip
 
 local function NpcClick(pin, button)
     if button == "LeftButton" and (IsControlKeyDown() or pin.provider.name == "found") then
-        ns.Waypoints.Add(pin.m, pin.x, pin.y, N.Name(pin.npc), { navigate = true, temp = true })
+        ns.Waypoints.Go(pin.m, pin.x, pin.y, N.Name(pin.npc))
     end
 end
 
 function rares:Tooltip(pin, tip)
     NpcTooltip(pin, tip)
     local items = ns.RareLootCount(pin.npc)
-    if items > 0 then tip:AddLine(L.RARE_LOOT_HINT:format(items), 0.6, 0.6, 0.6) end
+    if items > 0 then ns.Hint(tip, L.RARE_LOOT_HINT:format(items)) end
 end
 
 -- a click: what only it drops (RareLoot.lua)
@@ -430,13 +428,7 @@ end
 local found = ns.Pins.New("found", { level = 96, size = 26 })
 local shown   -- the NPC marked
 
-function found:OnCreate(pin)
-    pin.ring = pin:CreateTexture(nil, "BACKGROUND")
-    pin.ring:SetTexture("Interface\\Minimap\\UI-Minimap-Ping-Expand")
-    pin.ring:SetBlendMode("ADD")
-    pin.ring:SetPoint("CENTER")
-    pin.ring:SetSize(40, 40)
-end
+function found:OnCreate(pin) ns.Pins.Ring(pin, 40) end
 
 function found:Refresh()
     self:ReleaseAll()
@@ -453,7 +445,7 @@ end
 
 function found:Tooltip(pin, tip)
     NpcTooltip(pin, tip)
-    tip:AddLine(L.FOUND_HINT, 0.6, 0.6, 0.6)
+    ns.Hint(tip, L.FOUND_HINT)
 end
 
 function found:OnClick(pin, button)
@@ -469,5 +461,3 @@ function N.Show(id)
     shown = id
     found:Update()
 end
-
-ns.On("ZMAP_OPTION", function(key) if key == "rares" then rares:Update() end end)

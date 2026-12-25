@@ -16,20 +16,15 @@ local function Short(name) return (Ambiguate and Ambiguate(name, "short")) or na
 -- what you carry, as "id:done/total" or "id:c" fields
 local function Mine()
     local out = {}
-    for i = 1, C_QuestLog.GetNumQuestLogEntries() do
-        local info = C_QuestLog.GetInfo(i)
-        local id = info and not info.isHeader and info.questID
-        if not id or id <= 0 then
-            -- (a header)
-        elseif C_QuestLog.IsComplete(id) then
+    for _, id in ipairs(ns.QuestLog.IDs()) do
+        if C_QuestLog.IsComplete(id) then
             out[#out + 1] = id .. ":c"
         else
-            local done, total = 0, 0
-            for _, o in ipairs(C_QuestLog.GetQuestObjectives(id) or {}) do
-                total = total + 1
+            local done, objectives = 0, C_QuestLog.GetQuestObjectives(id) or {}
+            for _, o in ipairs(objectives) do
                 if o.finished then done = done + 1 end
             end
-            out[#out + 1] = ("%d:%d/%d"):format(id, done, total)
+            out[#out + 1] = ("%d:%d/%d"):format(id, done, #objectives)
         end
     end
     return out

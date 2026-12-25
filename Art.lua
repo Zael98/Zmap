@@ -18,10 +18,11 @@ local Geo = ns.Geo
 local Art = {}
 ns.Art = Art
 
-local W, H = Geo.W, Geo.H
-local ART_W, ART_H, TILE = 1002, 668, 256
+local W, H = Geo.W, Geo.H       -- (every map's own art has these many pixels too)
+local TILE = 256
 local MASKS = ns.MEDIA .. "Masks\\"
 local MAX_TILES = 90            -- minimap tiles at once (more means we are too far out for them anyway)
+local WHITE = { 1, 1, 1 }
 local DIM = { 0.78, 0.76, 0.72 } -- unexplored overlays, when dimmed (with some of their colour taken out)
 local MARK = { 1, 0.5, 0.2 }     -- ... when highlighted: each area you have still to discover stands out in its shape
 local DIM_DESAT = 0.35
@@ -45,27 +46,45 @@ local function Layer(parent, level)
 end
 Art.Layer = Layer
 
--- A map's art: 1002 x 668 pixels in 256 px tiles, row by row (files), over a rectangle (l, r, t, b on 947).
--- The last column and row are cut to the art's edge (their files run past it).
+-- How Blizzard cuts a picture (w x h pixels) into files: in 256 px tiles, row by row. { { x, y, width, height, and the
+-- part of its file it shows: left, right, top, bottom }, ... }. A map's last column and row are cut to the art's edge
+-- (their files run past it); an exploration overlay's have files of their own size, a power of two (16 px at least).
+local function FileSize(px)
+    local s = 16
+    while s < px do s = s * 2 end
+    return s
+end
+function Art.Cut(w, h, isOverlay)
+    local pieces = {}
+    for y = 0, h - 1, TILE do
+        for x = 0, w - 1, TILE do
+            local pw, ph = math.min(TILE, w - x), math.min(TILE, h - y)
+            local fw, fh = isOverlay and FileSize(pw) or TILE, isOverlay and FileSize(ph) or TILE
+            pieces[#pieces + 1] = { x, y, pw, ph, 0, pw / fw, 0, ph / fh }
+        end
+    end
+    return pieces
+end
+
+-- One of those pieces, of a picture whose top left corner is at (x, y) on the canvas, each pixel sx by sy of its units.
+local function Piece(parent, fileID, p, x, y, sx, sy, layer, sublevel, mask)
+    local tex = parent:CreateTexture(nil, layer, nil, sublevel)
+    tex:SetTexture(fileID, nil, nil, "TRILINEAR")
+    tex:SetTexCoord(p[5], p[6], p[7], p[8])
+    tex:SetSize(p[3] * sx, p[4] * sy)
+    tex:SetPoint("TOPLEFT", parent, "TOPLEFT", x + p[1] * sx, -(y + p[2] * sy))
+    if mask then tex:AddMaskTexture(mask) end
+    return tex
+end
+
+-- A map's art (its files) over a rectangle (l, r, t, b on 947).
 local function TilesAt(parent, l, r, t, b, files, layer, sublevel, mask)
-    local sx, sy = (r - l) * W / ART_W, (b - t) * H / ART_H
-    local ox, oy = l * W, t * H
     local list = {}
-    for i, fileID in ipairs(files) do
-        local row, col = math.floor((i - 1) / 4), (i - 1) % 4
-        local x0, y0 = col * TILE, row * TILE
-        local w, h = math.min(TILE, ART_W - x0), math.min(TILE, ART_H - y0)
-        if w > 0 and h > 0 then
-            local tex = parent:CreateTexture(nil, layer, nil, sublevel)
-            tex:SetTexture(fileID, nil, nil, "TRILINEAR")
-            tex:SetTexCoord(0, w / TILE, 0, h / TILE)
-            tex:SetSize(w * sx, h * sy)
-            tex:SetPoint("TOPLEFT", parent, "TOPLEFT", ox + x0 * sx, -(oy + y0 * sy))
-            if tex.SetSnapToPixelGrid then
-                tex:SetSnapToPixelGrid(false)
-                tex:SetTexelSnappingBias(0)
-            end
-            if mask then tex:AddMaskTexture(mask) end
+    for i, p in ipairs(Art.Cut(W, H)) do
+        local tex = files[i] and Piece(parent, files[i], p, l * W, t * H, r - l, b - t, layer, sublevel, mask)
+        if tex then
+            tex:SetSnapToPixelGrid(false)
+            tex:SetTexelSnappingBias(0)
             list[#list + 1] = tex
         end
     end
@@ -94,40 +113,19 @@ local function Mask(parent, mapID, file)
     return MaskAt(parent, l, r, t, b, file)
 end
 
--- The power of two a texture file is padded to (the exploration overlays' last tiles: 16 px at least).
-local function FileSize(px)
-    local s = 16
-    while s < px do s = s * 2 end
-    return s
-end
-
 -- A zone's exploration overlays, tiled as Blizzard's map tiles them; through the zone's core mask too, so
 -- they fade at its frame and cross-fade with a neighbour's where both paint the same strip of land.
+-- { { first = its first file (what the game knows it by), tex = its textures }, ... }
 local function Overlays(parent, mapID, mask)
     local l, r, t, b = Geo.Rect(mapID)
-    local sx, sy = (r - l) * W / ART_W, (b - t) * H / ART_H
-    local ox, oy = l * W, t * H
+    local sx, sy = r - l, b - t
     local out = {}
-    for _, o in ipairs(ns.MAPS[mapID][7] or {}) do
-        local ow, oh, x, y = o[1], o[2], o[3], o[4]
-        local cols, rows = math.ceil(ow / TILE), math.ceil(oh / TILE)
-        local entry = { first = o[6], areas = o[5], tex = {}, x = x, y = y, w = ow, h = oh }
-        for j = 1, rows do
-            local ph = j < rows and TILE or (oh - TILE * (rows - 1))
-            local fh = j < rows and TILE or FileSize(ph)
-            for k = 1, cols do
-                local pw = k < cols and TILE or (ow - TILE * (cols - 1))
-                local fw = k < cols and TILE or FileSize(pw)
-                local fileID = o[5 + (j - 1) * cols + k]
-                if fileID then
-                    local tex = parent:CreateTexture(nil, "ARTWORK", nil, 1)
-                    tex:SetTexture(fileID, nil, nil, "TRILINEAR")
-                    tex:SetTexCoord(0, pw / fw, 0, ph / fh)
-                    tex:SetSize(pw * sx, ph * sy)
-                    tex:SetPoint("TOPLEFT", parent, "TOPLEFT", ox + (x + TILE * (k - 1)) * sx, -(oy + (y + TILE * (j - 1)) * sy))
-                    if mask then tex:AddMaskTexture(mask) end
-                    entry.tex[#entry.tex + 1] = tex
-                end
+    for _, o in ipairs(Geo.Overlays(mapID)) do
+        local entry = { first = o[6], tex = {} }
+        for i, p in ipairs(Art.Cut(o[1], o[2], true)) do
+            local fileID = o[5 + i]
+            if fileID then
+                table.insert(entry.tex, Piece(parent, fileID, p, l * W + o[3] * sx, t * H + o[4] * sy, sx, sy, "ARTWORK", 1, mask))
             end
         end
         out[#out + 1] = entry
@@ -136,7 +134,6 @@ local function Overlays(parent, mapID, mask)
 end
 
 -- the zone's tint towards the zones' common colour (Data/Maps.lua's TINTS), with the option on
-local WHITE = { 1, 1, 1 }
 function Art.Tint(mapID)
     return ns.Opt("harmonize") and ns.TINTS and ns.TINTS[mapID] or WHITE
 end
@@ -145,69 +142,27 @@ end
 -- Exploration: overlays you have explored are drawn as they are; the rest shown, dimmed or hidden
 --------------------------------------------------------------------------------------------------------------
 
--- a texture of a part you have not discovered, as "Unexplored areas" says: shown as it is, dimmed, hidden or
--- highlighted
-local function Unexplored(tex, undiscovered)
-    local mode = ns.Opt("unexplored")
-    if undiscovered and mode == "mark" then
-        tex:SetVertexColor(MARK[1], MARK[2], MARK[3])
-        if tex.SetDesaturation then tex:SetDesaturation(0) end
-        tex:Show()
-    elseif not undiscovered or mode == "show" then
-        tex:SetVertexColor(1, 1, 1)
-        if tex.SetDesaturation then tex:SetDesaturation(0) end
-        tex:Show()
-    elseif mode == "dim" then
-        tex:SetVertexColor(DIM[1], DIM[2], DIM[3])
-        if tex.SetDesaturation then tex:SetDesaturation(DIM_DESAT) end
-        tex:Show()
-    else
-        tex:Hide()
-    end
+-- a texture in its zone's tint; one of a part you have not discovered as "Unexplored areas" says: shown as it is,
+-- dimmed, hidden or highlighted
+local function Paint(tex, undiscovered, tint)
+    local mode = undiscovered and ns.Opt("unexplored") or "show"
+    local c, t = mode == "mark" and MARK or mode == "dim" and DIM or WHITE, tint or WHITE
+    tex:SetVertexColor(c[1] * t[1], c[2] * t[2], c[3] * t[3])
+    tex:SetDesaturation(mode == "dim" and DIM_DESAT or 0)
+    tex:SetShown(mode ~= "hide")
 end
 
-function Art.ApplyExplored(mapID)
+local function ApplyZone(mapID)
     local z = zones[mapID]
-    if not z then return end
-    local explored = Art.Explored(mapID)
-    local mode = ns.Opt("unexplored")
-    local t = Art.Tint(mapID)
-    local none = explored ~= nil and next(explored) == nil and #z.overlays > 0
-    for _, tex in ipairs(z.base) do
-        if not none or mode == "show" or mode == "mark" then
-            tex:SetVertexColor(t[1], t[2], t[3])
-            if tex.SetDesaturation then tex:SetDesaturation(0) end
-            tex:Show()
-        elseif mode == "dim" then
-            tex:SetVertexColor(DIM[1] * t[1], DIM[2] * t[2], DIM[3] * t[3])
-            if tex.SetDesaturation then tex:SetDesaturation(DIM_DESAT) end
-            tex:Show()
-        else
-            tex:Hide()
-        end
-    end
+    local explored, tint = Art.Explored(mapID), Art.Tint(mapID)
+    -- (nothing explored: the zone's base too, which is not highlighted)
+    local none = explored ~= nil and next(explored) == nil and #z.overlays > 0 and ns.Opt("unexplored") ~= "mark"
+    for _, tex in ipairs(z.base) do Paint(tex, none, tint) end
     for _, o in ipairs(z.overlays) do
         local seen = not explored or explored[o.first] == true
-        o.explored = seen
         for _, tex in ipairs(o.tex) do
-            if not seen and mode == "mark" then
-                tex:SetVertexColor(MARK[1] * t[1], MARK[2] * t[2], MARK[3] * t[3])
-                if tex.SetDesaturation then tex:SetDesaturation(0) end
-                tex:SetDrawLayer("ARTWORK", 0)
-                tex:Show()
-            elseif seen or mode == "show" then
-                tex:SetVertexColor(t[1], t[2], t[3])
-                if tex.SetDesaturation then tex:SetDesaturation(0) end
-                tex:SetDrawLayer("ARTWORK", seen and 1 or 0)
-                tex:Show()
-            elseif mode == "dim" then
-                tex:SetVertexColor(DIM[1] * t[1], DIM[2] * t[2], DIM[3] * t[3])
-                if tex.SetDesaturation then tex:SetDesaturation(DIM_DESAT) end
-                tex:SetDrawLayer("ARTWORK", 0)
-                tex:Show()
-            else
-                tex:Hide()
-            end
+            Paint(tex, not seen, tint)
+            tex:SetDrawLayer("ARTWORK", seen and 1 or 0)
         end
     end
 end
@@ -227,11 +182,10 @@ local function BuildZone(mapID)
     for _, tex in ipairs(Tiles(z.core, mapID, "BORDER", 0, Mask(z.core, mapID, mapID .. "c"))) do z.base[#z.base + 1] = tex end
     z.overlays = Overlays(z.over, mapID, Mask(z.over, mapID, mapID .. "c"))
     zones[mapID] = z
-    Art.ApplyExplored(mapID)
+    ApplyZone(mapID)
     return z
 end
 
--- a city's own map: dimmed or hidden while you have not discovered its place on its zone's map
 -- a terrain tile where you have not been follows "Unexplored areas" like the map: dimmed, or not shown with "hide
 -- them"; it counts as discovered if any of its points (middle, corners) is
 local function ApplyTerrainTile(tex)
@@ -241,14 +195,13 @@ local function ApplyTerrainTile(tex)
         if state == "seen" then unseen = false break end
         if state == "unseen" then unseen = true end
     end
-    Unexplored(tex, unseen)
+    Paint(tex, unseen)
 end
 
+-- a city's own map: dimmed or hidden while you have not discovered its place on its zone's map
 local function ApplyCity(mapID)
-    local f = cities[mapID]
-    if not f then return end
     local undiscovered = Art.CityExploration(mapID) == "unseen"
-    for _, tex in ipairs(f.tiles) do Unexplored(tex, undiscovered) end
+    for _, tex in ipairs(cities[mapID].tiles) do Paint(tex, undiscovered) end
 end
 
 local function BuildCity(mapID)
@@ -281,40 +234,38 @@ end
 -- Following the view
 --------------------------------------------------------------------------------------------------------------
 
-local function Overlaps(mapID, left, top, right, bottom)
-    local l, r, t, b = Geo.Rect(mapID)
-    return l * W < right and r * W > left and t * H < bottom and b * H > top
+-- the first and last row (or column) of a world's 64 that a stretch of it (yards) reaches into
+local function Rows(a, b)
+    return math.max(0, math.floor(32 - math.max(a, b) / Geo.ADT)), math.min(63, math.floor(32 - math.min(a, b) / Geo.ADT))
 end
 
-local wanted = {}   -- [instance * 4096 + tile] = its file: the tiles in view (kept between updates: no garbage)
-local function UpdateTerrain(left, top, right, bottom, alpha)
-    wipe(wanted)
-    if alpha > 0.01 then
-        local count = 0
-        for instance in pairs(ns.WORLD_TRANSFORM) do
-            local tiles = ns.MINIMAP[instance]
-            if tiles then
-                local wxa, wya = Geo.ToYards(instance, left / W, top / H)
-                local wxb, wyb = Geo.ToYards(instance, right / W, bottom / H)
-                local adt = Geo.ADT
-                local tx0 = math.max(0, math.floor(32 - math.max(wya, wyb) / adt))
-                local tx1 = math.min(63, math.floor(32 - math.min(wya, wyb) / adt))
-                local ty0 = math.max(0, math.floor(32 - math.max(wxa, wxb) / adt))
-                local ty1 = math.min(63, math.floor(32 - math.min(wxa, wxb) / adt))
-                if (tx1 - tx0 + 1) * (ty1 - ty0 + 1) <= MAX_TILES then
-                    for ty = ty0, ty1 do
-                        for tx = tx0, tx1 do
-                            local fileID = tiles[ty * 64 + tx]
-                            if fileID and count < MAX_TILES then
-                                count = count + 1
-                                wanted[instance * 4096 + ty * 64 + tx] = fileID
-                            end
-                        end
+-- the tiles in view: wanted[instance * 4096 + row * 64 + column] = its file (kept between updates: no garbage)
+local wanted = {}
+local function FindTiles(u0, v0, u1, v1)
+    local count = 0
+    for instance in pairs(ns.WORLD_TRANSFORM) do
+        local files = ns.MINIMAP[instance]
+        local north, west = Geo.ToYards(instance, u0, v0)
+        local south, east = Geo.ToYards(instance, u1, v1)
+        local row0, row1 = Rows(north, south)
+        local col0, col1 = Rows(west, east)
+        if files and (row1 - row0 + 1) * (col1 - col0 + 1) <= MAX_TILES then
+            for row = row0, row1 do
+                for col = col0, col1 do
+                    local fileID = files[row * 64 + col]
+                    if fileID and count < MAX_TILES then
+                        count = count + 1
+                        wanted[instance * 4096 + row * 64 + col] = fileID
                     end
                 end
             end
         end
     end
+end
+
+local function UpdateTerrain(u0, v0, u1, v1, alpha)
+    wipe(wanted)
+    if alpha > 0.01 then FindTiles(u0, v0, u1, v1) end
     for key, tex in pairs(terrain) do
         if not wanted[key] then
             tex:Hide()
@@ -324,9 +275,8 @@ local function UpdateTerrain(left, top, right, bottom, alpha)
     end
     for key, fileID in pairs(wanted) do
         if not terrain[key] then
-            local instance, tile = math.floor(key / 4096), key % 4096
-            local ty, tx = math.floor(tile / 64), tile % 64
-            local u, v = Geo.FromYards(instance, (32 - ty) * Geo.ADT, (32 - tx) * Geo.ADT)
+            local instance, row, col = math.floor(key / 4096), math.floor(key % 4096 / 64), key % 64
+            local u, v = Geo.FromYards(instance, (32 - row) * Geo.ADT, (32 - col) * Geo.ADT)
             local du, dv = Geo.TileSize(instance)
             local tex = table.remove(terrainPool) or terrainRoot:CreateTexture(nil, "ARTWORK")
             tex:SetTexture(fileID, nil, nil, "TRILINEAR")
@@ -343,13 +293,7 @@ local function UpdateTerrain(left, top, right, bottom, alpha)
 end
 
 -- for /zmap diag: zones and cities built, terrain tiles in use
-function Art.Stats()
-    local z, c, t = 0, 0, 0
-    for _ in pairs(zones) do z = z + 1 end
-    for _ in pairs(cities) do c = c + 1 end
-    for _ in pairs(terrain) do t = t + 1 end
-    return z, c, t
-end
+function Art.Stats() return ns.Count(zones), ns.Count(cities), ns.Count(terrain) end
 
 function Art.Update()
     if not worldFrame then return end
@@ -359,6 +303,7 @@ function Art.Update()
     -- a margin around the view, so panning finds the next zone already there
     local mx, my = (right - left) * 0.25, (bottom - top) * 0.25
     left, top, right, bottom = left - mx, top - my, right + mx, bottom + my
+    local u0, v0, u1, v1 = left / W, top / H, right / W, bottom / H
 
     -- the world's map until the continents' are in; the continent's as Blizzard's continent map until the
     -- zones come in, then muted (its lettering would show through the gaps)
@@ -372,13 +317,12 @@ function Art.Update()
     zoneRoot:SetShown(zoneA > 0.01)
     for id, d in pairs(ns.MAPS) do
         if d[1] == "zone" and (zoneA > 0.01 or Geo.IsIsle(id)) then
-            local seen = Overlaps(id, left, top, right, bottom)
-            local zz = zones[id]
-            if seen and not zz then zz = BuildZone(id) end
-            if zz then
-                zz.halo:SetShown(seen)
-                zz.core:SetShown(seen)
-                zz.over:SetShown(seen)
+            local inView = Geo.Meets(id, u0, v0, u1, v1)
+            local zone = zones[id] or inView and BuildZone(id)
+            if zone then
+                zone.halo:SetShown(inView)
+                zone.core:SetShown(inView)
+                zone.over:SetShown(inView)
             end
         end
     end
@@ -387,28 +331,24 @@ function Art.Update()
         if d[1] == "city" then
             local l, r = Geo.Rect(id)
             local a = Smooth(260, 480, (r - l) * W * k) * zoneA
-            local seen = a > 0.01 and Overlaps(id, left, top, right, bottom)
-            local f = cities[id]
-            if seen and not f then f = BuildCity(id) end
-            if f then
-                f:SetAlpha(a)
-                f:SetShown(seen)
+            local inView = a > 0.01 and Geo.Meets(id, u0, v0, u1, v1)
+            local city = cities[id] or inView and BuildCity(id)
+            if city then
+                city:SetAlpha(a)
+                city:SetShown(inView)
             end
         end
     end
     local terrainA = ns.Opt("minimap") and Smooth(11, 18, z) or 0
-    UpdateTerrain(left, top, right, bottom, terrainA)
+    UpdateTerrain(u0, v0, u1, v1, terrainA)
     Art.UpdateCaves(vl, vt, vr, vb, left, top, right, bottom)
 end
-
--- the zoom at which the minimap's terrain is fully in (for the options' text)
-Art.TERRAIN_ZOOM = 18
 
 ns.On("ZMAP_VIEW", Art.Update)
 
 -- the zones, cities and terrain as the exploration and the option stand now
 local function ApplyAll()
-    for id in pairs(zones) do Art.ApplyExplored(id) end
+    for id in pairs(zones) do ApplyZone(id) end
     for id in pairs(cities) do ApplyCity(id) end
     for _, tex in pairs(terrain) do ApplyTerrainTile(tex) end
 end

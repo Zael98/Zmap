@@ -6,28 +6,21 @@
 local _, ns = ...
 local L = ns.L
 local QM = ns.QuestMap
-local function IsSecret(v) return issecretvalue ~= nil and issecretvalue(v) or false end
-
--- an NPC's ID from its GUID (nil: not an NPC, or the game keeps it secret)
-local function GuidNpc(guid)
-    if not guid or IsSecret(guid) then return end
-    local kind, _, _, _, _, id = strsplit("-", guid)
-    if kind == "Creature" or kind == "Vehicle" then return tonumber(id) end
-end
+local IsSecret = ns.IsSecret
 
 -- (a unit token can itself be secret, e.g. a tooltip's unit in some places: the unit functions refuse it then)
-local function NpcID(unit)
-    if not unit or IsSecret(unit) or not UnitExists(unit) or UnitIsPlayer(unit) then return end
-    return GuidNpc(UnitGUID(unit))
+local function UnitNpc(unit)
+    if IsSecret(unit) or not unit or not UnitExists(unit) or UnitIsPlayer(unit) then return end
+    return ns.NpcID(UnitGUID(unit))
 end
 
 -- what is left of a quest, the objectives naming this unit first (a kill), else all that are left
 local function Left(id, name)
     local mine, all = {}, {}
-    for _, o in ipairs(C_QuestLog.GetQuestObjectives(id) or {}) do
-        if o.text and o.text ~= "" and not o.finished then
+    for _, o in ipairs(ns.QuestLog.Objectives(id)) do
+        if not o.finished then
             all[#all + 1] = o.text
-            if name and not IsSecret(name) and o.text:find(name, 1, true) then mine[#mine + 1] = o.text end
+            if name and o.text:find(name, 1, true) then mine[#mine + 1] = o.text end
         end
     end
     return #mine > 0 and mine or all
@@ -35,11 +28,12 @@ end
 
 -- the lines it adds to a unit's tooltip: { text, r, g, b } (guid: the tooltip's own, when the unit is not known)
 function ns.QuestUnitLines(unit, guid)
-    local id = GuidNpc(guid) or NpcID(unit)
+    local id = ns.NpcID(guid) or UnitNpc(unit)
     local info = id and QM.ForNpc(id)
     if not info then return {} end
     local out, name = {}, nil
-    if unit and not IsSecret(unit) and UnitExists(unit) then name = UnitName(unit) end
+    if not IsSecret(unit) and unit and UnitExists(unit) then name = UnitName(unit) end
+    if IsSecret(name) then name = nil end
     for _, q in ipairs(info.need) do
         out[#out + 1] = { QM.Title(q), 1, 0.82, 0 }
         for _, text in ipairs(Left(q, name)) do out[#out + 1] = { "  - " .. text, 0.85, 0.85, 0.85 } end
@@ -68,11 +62,10 @@ end
 --------------------------------------------------------------------------------------------------------------
 
 local plates = {}   -- [unit token] = its plate
-local NEED, TAKE = "Interface\\GossipFrame\\ActiveQuestIcon", "Interface\\GossipFrame\\ActiveQuestIcon"
 
 -- the mark a unit gets: "need" (a quest of yours wants it), "take" (it takes a quest you finished) or nil
 function ns.QuestUnitMark(unit)
-    local id = NpcID(unit)
+    local id = UnitNpc(unit)
     local info = id and QM.ForNpc(id)
     if not info then return end
     if #info.need > 0 then return "need" end
@@ -90,10 +83,10 @@ local function Mark(unit)
     end
     if not plate.ZmapQuest then
         plate.ZmapQuest = plate:CreateTexture(nil, "OVERLAY")
+        plate.ZmapQuest:SetTexture("Interface\\GossipFrame\\ActiveQuestIcon")
         plate.ZmapQuest:SetSize(18, 18)
         plate.ZmapQuest:SetPoint("BOTTOM", plate, "TOP", 0, 2)
     end
-    plate.ZmapQuest:SetTexture(kind == "need" and NEED or TAKE)
     if kind == "need" then plate.ZmapQuest:SetVertexColor(1, 0.82, 0) else plate.ZmapQuest:SetVertexColor(0.4, 1, 0.4) end
     plate.ZmapQuest:Show()
 end

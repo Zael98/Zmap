@@ -53,7 +53,6 @@ end
 -- are indexed a few hundred at a time once the search box is first used, so neither logging in nor the first
 -- search stalls the game (and no index is kept by those who never search); a search before that finishes them.
 local static, npcIds, npcAt
-local function Add(e) if e.text and e.u then static[#static + 1] = e end end
 
 local function AddNpcs(budget)
     local N = ns.Npcs
@@ -69,14 +68,15 @@ end
 local function Base()
     if static then return end
     static = {}
+    local function Add(e) if e.text and e.u then static[#static + 1] = e end end
     for _, id in ipairs(Geo.Zones()) do
         local l, r, t, b = Geo.Rect(id)
         Add(Entry("zone", Geo.Name(id), Geo.Kind(id) == "city" and L.CITY or L.ZONE, (l + r) / 2, (t + b) / 2, nil, nil, nil, id))
         -- its subzones: the middle of each overlay that names one
-        for _, o in ipairs(Geo.Info(id)[7] or {}) do
+        for _, o in ipairs(Geo.Overlays(id)) do
             local area = o[5][1] and ns.AREAS[o[5][1]]
             if area then
-                local u, v = Geo.ToWorld(id, (o[3] + o[1] / 2) / 1002, (o[4] + o[2] / 2) / 668)
+                local u, v = Geo.ToWorld(id, (o[3] + o[1] / 2) / Geo.W, (o[4] + o[2] / 2) / Geo.H)
                 Add(Entry("subzone", ns.Name(area), Geo.Name(id), u, v, 8))
             end
         end
@@ -141,7 +141,7 @@ local function Dynamic()
     -- every kind of herb and ore (by the item's name in your language): the nearest one
     for _, k in ipairs(ns.NodeKinds()) do
         local e = Entry("node", ns.ItemName(k.item, k.name), k.kind == "herb" and L.HERB or L.ORE, 0, 0, 9,
-            k.kind == "herb" and "Interface\\Icons\\INV_Misc_Herb_01" or "Interface\\Icons\\INV_Ore_Copper_01")
+            ns.NODE_ICONS[k.kind])
         e.node = k   -- (where it grows, only once it matches: thousands of places, for every letter typed)
         Add(e)
     end
@@ -175,8 +175,7 @@ local function Dynamic()
         end
         for id, g in pairs(given) do
             local u, v = Geo.ToWorld(g.spawns[1][1], g.spawns[1][2], g.spawns[1][3])
-            local who = g.who.npc and ns.Npcs.Name(g.who.npc) or (ns.OBJECTS and g.who.object and ns.OBJECTS[g.who.object] and ns.OBJECTS[g.who.object][1])
-            local e = Entry("available", ns.QuestMap.Title(id), L.QUEST_TO_TAKE .. (who and (" · " .. who) or ""), u, v, 10,
+            local e = Entry("available", ns.QuestMap.Title(id), L.QUEST_TO_TAKE .. " · " .. ns.QuestMap.WhoName(g.who), u, v, 10,
                 nil, g.who.trivial and "TrivialQuests" or "QuestNormal")
             e.spawns, e.questID, e.alt = g.spawns, id, EnglishTitle(id)
             Add(e)
@@ -206,7 +205,7 @@ local function Dynamic()
         if not seen[key] then   -- one entry per kind of herb or ore per zone
             seen[key] = true
             local u, v = Geo.ToWorld(g.mapID, g.node.x, g.node.y)
-            Add(Entry("herb", g.node.name, Geo.Name(g.mapID), u, v, 6, g.node.kind == "herb" and "Interface\\Icons\\INV_Misc_Herb_01" or "Interface\\Icons\\INV_Ore_Copper_01"))
+            Add(Entry("herb", g.node.name, Geo.Name(g.mapID), u, v, 6, ns.NODE_ICONS[g.node.kind]))
         end
     end
     return out
@@ -287,19 +286,18 @@ function Search.Go(c)
     if not c then return end
     if c.inst then   -- a dungeon with its map (over its entrance) or a battleground
         ns.Npcs.Show(nil)
-        if not c.nowhere then ns.Map.GoTo(c.u, c.v, math.max(ns.Map.Zoom(), c.zoom or 7)) end
+        if not c.nowhere then ns.Map.Show(c.u, c.v, c.zoom or 7) end
         ns.Dungeon.Open(c.inst, c.text)
     elseif c.npc then
         local m, x, y = ns.Npcs.Nearest(c.npc)
         local u, v = Geo.ToWorld(m, x, y)
-        ns.Map.GoTo(u, v, math.max(ns.Map.Zoom(), c.zoom or 10))
+        ns.Map.Show(u, v, c.zoom or 10)
         ns.Npcs.Show(c.npc)
     elseif c.kind == "available" then   -- where it is given: the map there, and the arrow
         ns.Npcs.Show(nil)
-        ns.Map.GoTo(c.u, c.v, math.max(ns.Map.Zoom(), c.zoom or 10))
-        ns.Search.Mark(c.u, c.v, true)
-        local m, x, y = Geo.ZoneAt(c.u, c.v)
-        if m then ns.Waypoints.Add(m, x, y, c.text, { navigate = true, temp = true }) end
+        ns.Map.Show(c.u, c.v, c.zoom or 10)
+        Search.Mark(c.u, c.v, true)
+        ns.Waypoints.GoAt(c.u, c.v, c.text)
     else
         ns.Npcs.Show(nil)
         if c.mapID then
@@ -307,7 +305,7 @@ function Search.Go(c)
         else
             ns.Map.GoTo(c.u, c.v, c.zoom or 8)
         end
-        ns.Search.Mark(c.u, c.v, c.mapID == nil)
+        Search.Mark(c.u, c.v, c.mapID == nil)
     end
     if box then
         box:ClearFocus()
@@ -375,16 +373,13 @@ ns.On("ZMAP_CREATED", function(frame)
     list:SetPoint("TOPLEFT", box, "BOTTOMLEFT", -6, -2)
     list:SetWidth(320)
     list:SetFrameStrata("FULLSCREEN_DIALOG")
-    list:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    list:SetBackdropColor(0.05, 0.05, 0.06, 0.97)
-    list:SetBackdropBorderColor(0.62, 0.55, 0.38, 1)
+    ns.Dark(list, 0.97)
     list:Hide()
     for i = 1, MAX do
         local b = CreateFrame("Button", nil, list)
         b:SetSize(310, ROW)
         b:SetPoint("TOPLEFT", 5, -4 - (i - 1) * ROW)
-        b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+        ns.Lights(b)
         b.icon = b:CreateTexture(nil, "ARTWORK")
         b.icon:SetSize(22, 22)
         b.icon:SetPoint("LEFT", 2, 0)

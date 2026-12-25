@@ -1,5 +1,6 @@
 -- Messages between Zmap users (addon messages, prefix "Zmap"): fields separated by tabs, the first saying
--- what it is. Positions (P, Q), shared pins (W) and finds (N, T); each module registers what it reads.
+-- what it is. Positions (P, Q), shared pins (W), your group's quests (QL, QA) and finds (N, T, S, R, D); each module
+-- registers what it reads.
 local _, ns = ...
 local Comm = {}
 ns.Comm = Comm
@@ -14,6 +15,7 @@ end
 function Comm.On(kind, fn) handlers[kind] = fn end
 
 local function Clean(v)
+    if type(v) == "number" and v % 1 ~= 0 then v = ("%.4f"):format(v) end   -- (a place on a map: to a yard or less)
     return (tostring(v or ""):gsub("[\t|\n]", " "))
 end
 
@@ -30,6 +32,18 @@ function Comm.Send(kind, channel, target, ...)
     return ok
 end
 
+-- what you find (a herb, a vendor, a rare...), to your guild's Zmap users, if you share it; never from an instance
+function Comm.ShareFind(kind, ...)
+    if ns.Opt("shareFinds") and not IsInInstance() then Comm.Send(kind, "GUILD", nil, ...) end
+end
+
+-- what they find: fn(who, ...)
+function Comm.OnFind(kind, fn)
+    Comm.On(kind, function(sender, channel, ...)
+        if channel == "GUILD" then fn(Ambiguate(sender, "short"), ...) end
+    end)
+end
+
 local function Split(text)
     local out = {}
     for field in (text .. "\t"):gmatch("([^\t]*)\t") do out[#out + 1] = field end
@@ -38,8 +52,7 @@ end
 
 ns.On("CHAT_MSG_ADDON", function(prefix, text, channel, sender)
     if prefix ~= PREFIX or not text or not sender then return end
-    if issecretvalue and (issecretvalue(text) or issecretvalue(sender)) then return end
-    if ns.IsMe(sender) then return end   -- (what you send to the guild comes back to you)
+    if ns.IsSecret(text, sender) or ns.IsMe(sender) then return end   -- (what you send to the guild comes back to you)
     local fields = Split(text)
     local fn = handlers[fields[1]]
     if fn then fn(sender, channel, unpack(fields, 2)) end

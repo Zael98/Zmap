@@ -6,7 +6,7 @@
 -- (no data says how long a rare takes: it is learned).
 local _, ns = ...
 local L, Geo, Comm = ns.L, ns.Geo, ns.Comm
-local IsSecret = issecretvalue or function() return false end
+local IsSecret = ns.IsSecret
 
 local AGAIN = 300      -- seconds before the same rare warns again
 local KEEP = 900       -- seconds its mark stays on the map
@@ -78,10 +78,8 @@ end
 local P = ns.Pins.New("rareseen", { level = 97, size = 24, option = "rareAlert", minZoom = 1 })
 
 function P:OnCreate(pin)
-    pin.ring = pin:CreateTexture(nil, "BACKGROUND")
-    pin.ring:SetTexture("Interface\\Minimap\\UI-Minimap-Ping-Expand")
-    pin.ring:SetPoint("CENTER")
-    pin.ring:SetSize(40, 40)
+    pin.ring = ns.Pins.Ring(pin, 40)
+    pin.ring:SetBlendMode("BLEND")
     pin.ring:SetVertexColor(1, 0.35, 0.2)
 end
 
@@ -108,15 +106,15 @@ function P:Tooltip(pin, tip)
     tip:SetText(r.name, 1, 0.5, 0.3)
     tip:AddLine(L.RARE_SEEN_AGO:format(math.max(1, math.floor((GetTime() - r.t) / 60))), 1, 1, 1)
     if r.by then tip:AddLine(L.FOUND_BY:format(r.by), 0.6, 0.8, 1) end
-    tip:AddLine(("%s  %s"):format(Geo.Name(r.m), ns.Coords(r.x, r.y)), 0.6, 0.6, 0.6)
+    ns.Hint(tip, Geo.Where(r.m, r.x, r.y))
     ns.RareTooltip(tip, r.key)
-    tip:AddLine(L.CLICK_NAVIGATE, 0.6, 0.6, 0.6)
+    ns.Hint(tip, L.CLICK_NAVIGATE)
 end
 
 function P:OnClick(pin, button)
     if button == "LeftButton" then
         local r = pin.rare
-        ns.Waypoints.Add(r.m, r.x, r.y, r.name, { navigate = true, temp = true })
+        ns.Waypoints.Go(r.m, r.x, r.y, r.name)
         if ns.RareLootCount(r.key) > 0 then ns.ShowRareLoot(r.key, r.name, r.m, r.x, r.y) end
     end
 end
@@ -146,42 +144,36 @@ local RARE = { rare = true, rareelite = true }
 
 local function Check(unit)
     if IsInInstance() or not UnitExists(unit) or UnitIsPlayer(unit) then return end
-    local guid = UnitGUID(unit)
-    if not guid or IsSecret(guid) then return end
-    local kind, _, _, _, _, id = strsplit("-", guid)
-    if kind ~= "Creature" then return end
-    id = tonumber(id)
+    local id = ns.NpcID(UnitGUID(unit))
+    if not id then return end
     local class = UnitClassification(unit)
     if IsSecret(class) then class = nil end
-    if not (RARE[class] or (id and ns.Npcs.Rare(id))) then return end
-    local name = UnitName(unit)
-    if not name or IsSecret(name) then return end
-    local dead = UnitIsDead(unit)
-    if IsSecret(dead) then return end
+    if not (RARE[class] or ns.Npcs.Rare(id)) then return end
+    local name, dead = UnitName(unit), UnitIsDead(unit)
+    if IsSecret(name, dead) or not name then return end
     if dead then
-        if Died(id or name) and ns.Opt("shareFinds") and IsInGuild() then Comm.Send("D", "GUILD", nil, id or 0, name) end
+        if Died(id) then Comm.ShareFind("D", id, name) end
         ns.Fire("ZMAP_RARES")
         return
     end
-    Alive(id or name)
-    local _, _, m, x, y = Geo.UnitPosition("player")
+    Alive(id)
+    local m, x, y = Geo.Here()
     if not m then return end
-    local elite = class == "rareelite" or (id and ns.Npcs.Elite(id)) or false
-    if Note(id or name, name, elite, m, x, y) and ns.Opt("shareFinds") and IsInGuild() then
-        Comm.Send("R", "GUILD", nil, id or 0, m, ("%.4f"):format(x), ("%.4f"):format(y), name, elite and 1 or 0)
-    end
+    local elite = class == "rareelite" or ns.Npcs.Elite(id) or false
+    if Note(id, name, elite, m, x, y) then Comm.ShareFind("R", id, m, x, y, name, elite and 1 or 0) end
 end
 
-Comm.On("R", function(sender, channel, id, m, x, y, name, elite)
+-- (an ID of 0: up to 1.7.14 a rare could be known by its name alone)
+Comm.OnFind("R", function(who, id, m, x, y, name, elite)
     id, m, x, y = tonumber(id), tonumber(m), tonumber(x), tonumber(y)
-    if channel ~= "GUILD" or not (m and x and y and Geo.Kind(m)) or not name or name == "" then return end
-    Note(id ~= 0 and id or name, name, elite == "1", m, x, y, Ambiguate(sender, "short"))
+    if not (m and x and y and Geo.Kind(m)) or not name or name == "" then return end
+    Note(id ~= 0 and id or name, name, elite == "1", m, x, y, who)
 end)
 
-Comm.On("D", function(sender, channel, id, name)
+Comm.OnFind("D", function(who, id, name)
     id = tonumber(id)
-    if channel ~= "GUILD" or not name or name == "" then return end
-    if Died(id ~= 0 and id or name, Ambiguate(sender, "short")) then ns.Fire("ZMAP_RARES") end
+    if not name or name == "" then return end
+    if Died(id ~= 0 and id or name, who) then ns.Fire("ZMAP_RARES") end
 end)
 
 ns.On("NAME_PLATE_UNIT_ADDED", Check)
@@ -189,8 +181,5 @@ ns.On("UPDATE_MOUSEOVER_UNIT", function() Check("mouseover") end)
 ns.On("PLAYER_TARGET_CHANGED", function() Check("target") end)
 ns.On("UNIT_HEALTH", function()   -- (your target dying)
     local dead = UnitIsDead("target")
-    if dead and not IsSecret(dead) then Check("target") end
+    if not IsSecret(dead) and dead then Check("target") end
 end, "target")
-
--- for the tests
-function ns.RaresSeen() return seen end

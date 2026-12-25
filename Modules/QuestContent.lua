@@ -50,8 +50,5 @@ function QC.Found(id)
 end
 
 ns.On("ZMAP_QUESTS", function()   -- (your quest log changed)
-    for i = 1, (C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetNumQuestLogEntries() or 0) do
-        local info = C_QuestLog.GetInfo(i)
-        if info and info.questID then QC.Found(info.questID) end
-    end
+    for _, id in ipairs(ns.QuestLog.IDs()) do QC.Found(id) end
 end)

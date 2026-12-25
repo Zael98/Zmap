@@ -139,37 +139,11 @@ local function Look(kind, title)
     return look
 end
 
--- "only mine": trainers of your class and of your professions. The secondary ones (cooking, first aid,
--- fishing) are anyone's; and while you have fewer than two primary professions, every primary one's trainer
--- shows, to find where to learn them.
-local SECONDARY = { [185] = true, [129] = true, [356] = true }
-local mine, mineAt = {}, -1
-local function MyProfessions()
-    if GetTime() - mineAt > 5 then
-        mineAt = GetTime()
-        wipe(mine)
-        local primary = 0
-        if GetProfessions and GetProfessionInfo then
-            for i, index in ipairs({ GetProfessions() }) do
-                local _, _, _, _, _, _, line = GetProfessionInfo(index)
-                if line then
-                    mine[line] = true
-                    if not SECONDARY[line] then primary = primary + 1 end
-                end
-            end
-        end
-        mine.room = primary < 2
-    end
-    return mine
-end
+-- "only mine": trainers of your class and of the professions you have or can still learn
 local function NotMine(look)
     if not ns.Opt("folkMine") then return false end
-    if look.class then return look.class ~= select(2, UnitClass("player")) end
-    if look.cat == "proftrainer" and look.skill and not SECONDARY[look.skill] then
-        local have = MyProfessions()
-        return not have[look.skill] and not have.room
-    end
-    return false
+    if look.class then return look.class ~= ns.You.Class() end
+    return look.cat == "proftrainer" and look.skill ~= nil and not ns.You.CanUse(look.skill)
 end
 
 -- the types the player turned off in the layers panel (saved): [cat] = true
@@ -234,24 +208,8 @@ end
 local BINDER_ICON = 132052   -- the innkeeper's "make this inn your home" gossip option
 local MAX_PINS = 600
 
-local P = ns.Pins.New("townsfolk", { land = true, level = 25, size = 16, option = "townsfolk", minZoom = 6, cull = true })
-
--- the NPC's title line ("Weapon Merchant"), if its tooltip has one
-local function Subtitle(unit)
-    if not (C_TooltipInfo and C_TooltipInfo.GetUnit) then return end
-    local ok, data = pcall(C_TooltipInfo.GetUnit, unit)
-    local line = ok and data and data.lines and data.lines[2]
-    local text = line and line.leftText
-    if not text or (issecretvalue and issecretvalue(text)) then return end
-    if text:find(LEVEL, 1, true) or text:find("%d") then return end   -- the level line: no title
-    return text
-end
-
-local function NpcID(guid)
-    if not guid or (issecretvalue and issecretvalue(guid)) then return end
-    local kind, _, _, _, _, id = strsplit("-", guid)
-    if kind == "Creature" then return tonumber(id) end
-end
+local P = ns.Pins.New("townsfolk", { land = true, level = 25, size = 16, option = "townsfolk", minZoom = 6, cull = true,
+    options = { "folkTypes", "folkMine" } })
 
 -- a find: true if it is new
 local function Record(kind, mapID, x, y, name, sub, npc, by)
@@ -270,42 +228,32 @@ end
 
 local function Met(kind, unit)
     if IsInInstance() then return end
-    local _, _, mapID, x, y = Geo.UnitPosition("player")
+    local mapID, x, y = Geo.Here()
     if not mapID then return end
     local name, sub, npc
     if unit then
         name = UnitName(unit)
-        if not name or (issecretvalue and issecretvalue(name)) then return end
-        sub = Subtitle(unit)
-        npc = NpcID(UnitGUID(unit))
+        if ns.IsSecret(name) or not name then return end
+        sub = ns.Npcs.UnitTitle(unit)
+        npc = ns.NpcID(UnitGUID(unit))
     end
     name = name or L["FOLK_" .. kind]
-    local new = Record(kind, mapID, x, y, name, sub, npc)
-    if new and ns.Opt("shareFinds") then
-        Comm.Send("T", "GUILD", nil, kind, mapID, ("%.4f"):format(x), ("%.4f"):format(y), name, sub or "", npc or "")
-    end
+    if Record(kind, mapID, x, y, name, sub, npc) then Comm.ShareFind("T", kind, mapID, x, y, name, sub, npc) end
 end
 
-local T = Enum and Enum.PlayerInteractionType or {}
-ns.On("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", function(kind)
-    if kind == T.Merchant then
-        Met(CanMerchantRepair and CanMerchantRepair() and "repair" or "vendor", "npc")
-    elseif kind == T.Trainer then
-        Met(IsTradeskillTrainer and IsTradeskillTrainer() and "profession" or "trainer", "npc")
-    elseif kind == T.Banker then
-        Met("banker", "npc")
-    elseif kind == T.Binder then
-        Met("innkeeper", "npc")
-    elseif kind == T.Auctioneer then
-        Met("auctioneer", "npc")
-    elseif kind == T.StableMaster then
-        Met("stable", "npc")
-    elseif kind == T.Transmogrifier then
-        Met("transmog", "npc")
-    elseif kind == T.SpiritHealer then
-        Met("spirit", "npc")
-    elseif kind == T.MailInfo then
+-- the window that opens says whom you talk to
+local T = Enum.PlayerInteractionType
+local KEEPERS = { [T.Banker] = "banker", [T.Binder] = "innkeeper", [T.Auctioneer] = "auctioneer", [T.StableMaster] = "stable",
+    [T.Transmogrifier] = "transmog", [T.SpiritHealer] = "spirit" }
+ns.On("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", function(window)
+    if window == T.Merchant then
+        Met(CanMerchantRepair() and "repair" or "vendor", "npc")
+    elseif window == T.Trainer then
+        Met(IsTradeskillTrainer() and "profession" or "trainer", "npc")
+    elseif window == T.MailInfo then
         Met("mailbox")
+    elseif KEEPERS[window] then
+        Met(KEEPERS[window], "npc")
     end
 end)
 
@@ -320,10 +268,10 @@ ns.On("GOSSIP_SHOW", function()
     end
 end)
 
-Comm.On("T", function(sender, channel, kind, m, x, y, name, sub, npc)
+Comm.OnFind("T", function(who, kind, m, x, y, name, sub, npc)
     m, x, y = tonumber(m), tonumber(x), tonumber(y)
-    if channel ~= "GUILD" or not ICONS[kind] or not (m and x and y and Geo.Kind(m)) then return end
-    Record(kind, m, x, y, name ~= "" and name or L["FOLK_" .. kind], sub ~= "" and sub or nil, tonumber(npc), Ambiguate(sender, "short"))
+    if not ICONS[kind] or not (m and x and y and Geo.Kind(m)) then return end
+    Record(kind, m, x, y, name ~= "" and name or L["FOLK_" .. kind], sub ~= "" and sub or nil, tonumber(npc), who)
 end)
 
 -- where a spot of the data is on the map, worked out once (f.u false: nowhere)
@@ -418,8 +366,8 @@ function P:Tooltip(pin, tip)
     end
     if pin.object then
         tip:SetText(L["FOLK_" .. pin.object], 1, 1, 1)
-        tip:AddLine(("%s  %s"):format(Geo.Name(pin.m), ns.Coords(pin.x, pin.y)), 0.6, 0.6, 0.6)
-        tip:AddLine(L.CTRL_NAVIGATE, 0.6, 0.6, 0.6)
+        ns.Hint(tip, Geo.Where(pin.m, pin.x, pin.y))
+        ns.Hint(tip, L.CTRL_NAVIGATE)
         return
     end
     local f = pin.folk
@@ -427,7 +375,7 @@ function P:Tooltip(pin, tip)
     if f.sub then tip:AddLine(f.sub, 1, 0.82, 0) end
     tip:AddLine(L["FOLK_" .. f.kind], 0.7, 0.7, 0.7)
     if f.by then tip:AddLine(L.FOUND_BY:format(f.by), 0.6, 0.8, 1) end
-    tip:AddLine(L.NODE_HINT, 0.6, 0.6, 0.6)
+    ns.Hint(tip, L.NODE_HINT)
 end
 
 function P:OnClick(pin, button)
@@ -436,12 +384,11 @@ function P:OnClick(pin, button)
         P:Update()
     elseif button == "LeftButton" and IsControlKeyDown() then
         local name = pin.npc and ns.Npcs.Name(pin.npc) or pin.object and L["FOLK_" .. pin.object] or pin.folk.name
-        ns.Waypoints.Add(pin.m, pin.x, pin.y, name, { navigate = true, temp = true })
+        ns.Waypoints.Go(pin.m, pin.x, pin.y, name)
     end
 end
 
-ns.On("ZMAP_OPTION", function(key) if key == "folkTypes" or key == "folkMine" then P:Update() end end)
-ns.On("SKILL_LINES_CHANGED", function() mineAt = -1; P:Update() end)
+ns.On("SKILL_LINES_CHANGED", function() P:Update() end)
 
 -- for the search
 function ns.FolkList() return ns.db.folk end

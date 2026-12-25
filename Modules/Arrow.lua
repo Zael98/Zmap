@@ -84,9 +84,9 @@ local function Update(_, elapsed)
         if done then done() end
         return
     end
-    local facing = GetPlayerFacing()
+    local facing = Geo.Facing()
     frame.arrow:Show()
-    if facing and not (issecretvalue and issecretvalue(facing)) then
+    if facing then
         local angle = math.atan2(dw, dn) - facing  -- counter-clockwise from where you look
         angle = (angle + math.pi) % (2 * math.pi) - math.pi
         frame.arrow:SetRotation(angle)
@@ -104,6 +104,12 @@ local function Update(_, elapsed)
     frame.dist:SetText(text)
 end
 
+local function Hide()
+    if not frame then return end
+    frame:SetScript("OnUpdate", nil)
+    frame:Hide()
+end
+
 -- t: { instance, u, v, name, onArrive }
 function Arrow.SetTarget(t)
     target = t
@@ -117,20 +123,12 @@ end
 
 function Arrow.Clear()
     target = nil
-    if frame then
-        frame:SetScript("OnUpdate", nil)
-        frame:Hide()
-    end
+    Hide()
 end
 
 function Arrow.Target() return target end
 
 ns.On("ZMAP_OPTION", function(key, value)
     if key ~= "arrow" then return end
-    if value and target then
-        Arrow.SetTarget(target)
-    elseif frame then
-        frame:SetScript("OnUpdate", nil)
-        frame:Hide()
-    end
+    if value and target then Arrow.SetTarget(target) else Hide() end
 end)

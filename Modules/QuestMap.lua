@@ -3,7 +3,7 @@
 -- low for you, if you want them), where the objectives of the quests you carry are (the mobs to kill, the
 -- objects to use, the mobs and objects that drop what is asked for), and who takes the ones you finished ("?").
 local _, ns = ...
-local L, Geo = ns.L, ns.Geo
+local L, Geo, Log = ns.L, ns.Geo, ns.QuestLog
 local QM = {}
 ns.QuestMap = QM
 
@@ -14,7 +14,7 @@ local COLORS = { { 1, 0.82, 0.1 }, { 0.3, 0.8, 1 }, { 1, 0.4, 0.4 }, { 0.5, 1, 0
 
 local completed, inLog, finished, logList = {}, {}, {}, {}
 local untracked = {}   -- the quests of your log you do not track (the option to show only the tracked ones)
-local Untracked, Standing, Knows
+local Untracked, Standing
 local giverMarks, objectiveMarks   -- built from the quest log; nil: to build again
 local version, inInstance = 0, {}   -- (counts the builds; the marks of each kind by instance, made when asked)
 local byUnit = {}   -- [npcID] = { need = {quests}, gives = {quests}, takes = {quests} } (tooltips, nameplates)
@@ -29,27 +29,20 @@ local function Scan()
     wipe(completed)
     wipe(inLog)
     wipe(finished)
-    wipe(logList)
-    if C_QuestLog.GetAllCompletedQuestIDs then
-        for _, id in ipairs(C_QuestLog.GetAllCompletedQuestIDs() or {}) do completed[id] = true end
-    end
-    for i = 1, (C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetNumQuestLogEntries() or 0) do
-        local info = C_QuestLog.GetInfo(i)
-        if info and not info.isHeader and info.questID and info.questID > 0 then
-            logList[#logList + 1] = info.questID
-            inLog[info.questID] = true
-            if C_QuestLog.IsComplete(info.questID) then finished[info.questID] = true end
-        end
+    for _, id in ipairs(C_QuestLog.GetAllCompletedQuestIDs() or {}) do completed[id] = true end
+    logList = Log.IDs()
+    for _, id in ipairs(logList) do
+        inLog[id] = true
+        finished[id] = C_QuestLog.IsComplete(id) or nil
     end
     Untracked()
 end
 
 function Untracked()
     wipe(untracked)
-    if not C_QuestLog.GetQuestWatchType then return end
     local leads = QM.Tracked()   -- (shown too, tracked or not)
     for _, id in ipairs(logList) do
-        if id ~= leads and C_QuestLog.GetQuestWatchType(id) == nil then untracked[id] = true end
+        if id ~= leads and not Log.IsWatched(id) then untracked[id] = true end
     end
 end
 
@@ -78,15 +71,12 @@ end
 local function Has(mask, bit) return mask == 0 or math.floor(mask / bit) % 2 == 1 end
 
 -- your race and class as the data's masks (Forever's own races sit on bits 32 and 33)
+local FOREVER = { [ns.You.HIGH_ORDER] = 2 ^ 32, [ns.You.WINDSHAPER] = 2 ^ 33 }
 local function RaceBit()
-    local _, _, id = UnitRace("player")
-    if id == 95 then return 2 ^ 32 elseif id == 96 then return 2 ^ 33 end
-    return 2 ^ ((id or 1) - 1)
+    local id = ns.You.Race() or 1
+    return FOREVER[id] or 2 ^ (id - 1)
 end
-local function ClassBit()
-    local _, _, id = UnitClass("player")
-    return 2 ^ ((id or 1) - 1)
-end
+local function ClassBit() return 2 ^ ((select(3, UnitClass("player")) or 1) - 1) end
 
 -- your standing with a faction (as the reputation panel counts it: 0 is the start of neutral); one you have not met
 -- is at the start of neutral, or of hated for those that start below it (as Questie takes them)
@@ -99,13 +89,6 @@ function Standing(faction)
         if name and value then return value end
     end
     return BELOW_NEUTRAL[faction] and -36000 or 0
-end
-
--- whether you know a spell
-function Knows(spell)
-    if C_SpellBook and C_SpellBook.IsSpellKnown and C_SpellBook.IsSpellKnown(spell) then return true end
-    if IsPlayerSpell and IsPlayerSpell(spell) then return true end
-    return IsSpellKnown and IsSpellKnown(spell) or false
 end
 
 -- { name, level, required level, races, classes, givers, giver objects, takers, taker objects, mobs, objects,
@@ -145,8 +128,8 @@ function QM.Available(id, q, level, race, class)
         if r.disabledBy and inLog[r.disabledBy] then return false end
         if r.untilDone and completed[r.untilDone] then return false end
         if r.startWith and not (completed[r.startWith] or inLog[r.startWith]) then return false end
-        if r.skill and (ns.SkillLevel(r.skill[1]) or -1) < r.skill[2] then return false end   -- a profession, so far in it
-        if r.spell and Knows(math.abs(r.spell)) ~= (r.spell > 0) then return false end      -- a spell known (or not)
+        if r.skill and (ns.You.Skill(r.skill[1]) or -1) < r.skill[2] then return false end   -- a profession, so far in it
+        if r.spell and ns.You.Knows(math.abs(r.spell)) ~= (r.spell > 0) then return false end   -- a spell known (or not)
         if r.minRep and Standing(r.minRep[1]) < r.minRep[2] then return false end
         if r.maxRep and Standing(r.maxRep[1]) >= r.maxRep[2] then return false end
     end
@@ -234,9 +217,9 @@ local function DoneParts(id, q)
     for kind = 1, 3 do
         local same = #data[kind] == #game[kind]
         for i, g in ipairs(data[kind]) do
-            local finished = same and game[kind][i]
-            for _, n in ipairs(g[2]) do if finished then doneNpc[n] = true else needNpc[n] = true end end
-            for _, o in ipairs(g[3]) do if finished then doneObj[o] = true else needObj[o] = true end end
+            local isDone = same and game[kind][i]
+            for _, n in ipairs(g[2]) do if isDone then doneNpc[n] = true else needNpc[n] = true end end
+            for _, o in ipairs(g[3]) do if isDone then doneObj[o] = true else needObj[o] = true end end
         end
     end
     for n in pairs(needNpc) do doneNpc[n] = nil end
@@ -244,14 +227,16 @@ local function DoneParts(id, q)
     return doneNpc, doneObj
 end
 
+-- who takes a quest (cap: at most so many places of each)
+local function TakerMarks(id, q, cap, out)
+    for _, npc in ipairs(OurNpcs(q[8])) do Marks(NpcPlaces(q, npc), { quest = id, npc = npc, turnIn = true }, cap, out) end
+    for _, obj in ipairs(q[9]) do Marks(ns.Npcs.ObjectPlaces(obj), { quest = id, object = obj, turnIn = true }, cap, out) end
+end
+
 -- the marks of one quest of your log: its objectives, or who takes it once done
 local function QuestMarks(id, q, done, color, doneNpc, doneObj, out)
+    if done then return TakerMarks(id, q, 6, out) end
     local N = ns.Npcs
-    if done then
-        for _, npc in ipairs(OurNpcs(q[8])) do Marks(NpcPlaces(q, npc), { quest = id, npc = npc, turnIn = true }, 6, out) end
-        for _, obj in ipairs(q[9]) do Marks(N.ObjectPlaces(obj), { quest = id, object = obj, turnIn = true }, 6, out) end
-        return
-    end
     local before = #out
     for _, npc in ipairs(q[10]) do
         if not doneNpc[npc] then Marks(NpcPlaces(q, npc, true), { quest = id, npc = npc, color = color }, MAX_PER_QUEST, out) end
@@ -286,7 +271,7 @@ local function Build()
     version = version + 1
     inInstance = {}
     objectiveAreas = nil
-    local level, race, class = UnitLevel("player") or 1, RaceBit(), ClassBit()
+    local level, race, class = ns.You.Level(), RaceBit(), ClassBit()
     local N = ns.Npcs
     -- quest givers: one mark per place, with every quest given there
     local byNpc, byObject, moved = {}, {}, {}   -- (moved: { npc, quest } given where the quest has its giver)
@@ -390,7 +375,7 @@ end
 
 local function InBox(m, u0, v0, u1, v1) return m.u > u0 and m.u < u1 and m.v > v0 and m.v < v1 end
 
-local function WhoName(mark)
+function QM.WhoName(mark)
     if mark.reach then return QM.Title(mark.quest) end
     if mark.npc then return ns.Npcs.Name(mark.npc) end
     local o = ns.OBJECTS and ns.OBJECTS[mark.object]
@@ -399,13 +384,11 @@ end
 
 local function QuestLine(id)
     local q = QUESTS[id]
-    local r, g, b = ns.LevelColor(q[2] > 0 and q[2] or (UnitLevel("player") or 1))
+    local r, g, b = ns.LevelColor(q[2] > 0 and q[2] or ns.You.Level())
     return ("[%d] %s"):format(q[2], QM.Title(id)), r, g, b
 end
 
-local function Navigate(mark)
-    ns.Waypoints.Add(mark.m, mark.x, mark.y, WhoName(mark), { navigate = true, temp = true })
-end
+local function Navigate(mark) ns.Waypoints.Go(mark.m, mark.x, mark.y, QM.WhoName(mark)) end
 
 -- a quest of your log: its colour on the map, and whether it is ready to turn in
 function QM.Color(id)
@@ -418,74 +401,52 @@ function QM.IsFinished(id)
     return finished[id] == true
 end
 
+-- the mark nearest to you (the first: where you are is not known)
+local function Nearest(marks)
+    local u, v = Geo.UnitPosition("player")
+    return (ns.Least(marks, function(m) return u and (m.u - u) ^ 2 + (m.v - v) ^ 2 or 0 end))
+end
+
 -- where to go for a quest of your log: its nearest objective, or who takes it once it is done (a mark; nil:
 -- the data knows no place)
 function QM.Next(id)
-    local u, v = Geo.UnitPosition("player")
-    local done, best, bd = QM.IsFinished(id), nil, nil
-    local game = QM.ByGame(id)
-    for _, p in ipairs(game or {}) do
-        local d = u and (p.u - u) ^ 2 + (p.v - v) ^ 2 or 0
-        if not bd or d < bd then best, bd = { u = p.u, v = p.v, m = p.m, x = p.x, y = p.y, quest = id, reach = true }, d end
+    local done, game, marks = QM.IsFinished(id), QM.ByGame(id), {}
+    local function AddGame()
+        for _, p in ipairs(ns.PlacesOf(id) or {}) do
+            marks[#marks + 1] = { u = p.u, v = p.v, m = p.m, x = p.x, y = p.y, quest = id, reach = true }
+        end
     end
+    if game then AddGame() end
     for _, m in ipairs(QM.Objectives()) do
-        if m.quest == id and (m.turnIn == true) == done and not (game and QM.Left(m)) then
-            local d = u and (m.u - u) ^ 2 + (m.v - v) ^ 2 or 0
-            if not bd or d < bd then best, bd = m, d end
-        end
+        if m.quest == id and (m.turnIn == true) == done and not (game and QM.Left(m)) then marks[#marks + 1] = m end
     end
-    if best then return best end
-    -- no mark of Zmap's: the game's own mark of it on some zone, else (done) who takes it in the data
-    local function Nearest(m, x, y, mark)
-        local mu, mv = Geo.ToWorld(m, x, y)
-        local d = mu and (u and (mu - u) ^ 2 + (mv - v) ^ 2 or 0)
-        if d and (not bd or d < bd) then
-            mark.u, mark.v, mark.m, mark.x, mark.y, mark.quest = mu, mv, m, x, y, id
-            best, bd = mark, d
-        end
-    end
-    for _, p in ipairs(ns.PlacesOf(id) or {}) do Nearest(p.m, p.x, p.y, { reach = true }) end
+    -- no mark of Zmap's: the game's own marks of it, else whom it wants in the data (done: who takes it)
+    if not marks[1] then AddGame() end
     local q = QUESTS[id]
-    if not best and q then
-        local skip = not done and QM.Objectives() and doneParts[id] and doneParts[id][1] or {}
+    if not marks[1] and q then
+        local skip = not done and doneParts[id] and doneParts[id][1] or {}
         for _, npc in ipairs(done and OurNpcs(q[8]) or q[10]) do
-            if not skip[npc] then
-                for _, s in ipairs(NpcPlaces(q, npc, true)) do Nearest(s[1], s[2], s[3], { npc = npc, turnIn = done or nil }) end
-            end
+            if not skip[npc] then Marks(NpcPlaces(q, npc, true), { quest = id, npc = npc, turnIn = done or nil }, math.huge, marks) end
         end
     end
-    return best
+    return Nearest(marks)
 end
 
--- who takes a quest (the data's): { name, m, x, y, u, v, npc | object } of the place nearest to you; nil when the
--- data does not say
+-- who takes a quest (the data's): the mark of the place nearest to you, with its name; nil when the data does not say
 function QM.TurnIn(id)
-    local q = QUESTS[id]
-    if not q then return end
-    local pu, pv = Geo.UnitPosition("player")
-    local best, bd
-    local function Try(places, who)
-        for _, s in ipairs(places) do
-            local u, v = Geo.ToWorld(s[1], s[2], s[3])
-            local d = u and (pu and (u - pu) ^ 2 + (v - pv) ^ 2 or 0)
-            if d and (not bd or d < bd) then
-                best, bd = { m = s[1], x = s[2], y = s[3], u = u, v = v, npc = who.npc, object = who.object }, d
-            end
-        end
-    end
-    for _, npc in ipairs(OurNpcs(q[8])) do Try(NpcPlaces(q, npc), { npc = npc }) end
-    for _, obj in ipairs(q[9]) do Try(ns.Npcs.ObjectPlaces(obj), { object = obj }) end
-    if best then best.name = WhoName(best) end
+    local q, marks = QUESTS[id], {}
+    if q then TakerMarks(id, q, math.huge, marks) end
+    local best = Nearest(marks)
+    if best then best.name = QM.WhoName(best) end
     return best
 end
 
 -- the arrow and the map to who takes it
 function QM.GoToTurnIn(id)
     local t = QM.TurnIn(id)
-    if not t then return false end
-    ns.Map.GoTo(t.u, t.v, math.max(ns.Map.Zoom(), 6))
+    if not t then return end
+    ns.Map.Show(t.u, t.v)
     Navigate(t)
-    return true
 end
 
 -- one quest of your log stands out on the map (its marks and areas; the others dim), nil: none
@@ -498,16 +459,16 @@ function QM.Highlight(id)
 end
 function QM.Highlighted() return highlight end
 
--- the map there, and the arrow
+-- the map to where it leads next, and the arrow
 function QM.GoTo(id)
     local mark = QM.Next(id)
-    if not mark then return false end
-    ns.Map.GoTo(mark.u, mark.v, math.max(ns.Map.Zoom(), 6))
+    if not mark then return ns.Print(L.QUEST_NOWHERE) end
+    ns.Map.Show(mark.u, mark.v)
     Navigate(mark)
-    return true
 end
 
-local givers = ns.Pins.New("givers", { land = true, level = 48, size = 20, option = "available", minZoom = 3, cull = true })
+local givers = ns.Pins.New("givers", { land = true, level = 48, size = 20, option = "available", options = { "trivial" }, minZoom = 3,
+    cull = true })
 
 function givers:Refresh()
     self:ReleaseAll()
@@ -526,11 +487,8 @@ end
 -- What a quest asks, its levels and who takes it, under its line in a tooltip (with Shift, as Questie shows them):
 -- the game's own text for a quest of your log (in your language), else the data's (Questie's, in English)
 local function LogText(id)
-    if not (inLog[id] and C_QuestLog.SetSelectedQuest and GetQuestLogQuestText) then return end
-    local old = C_QuestLog.GetSelectedQuest and C_QuestLog.GetSelectedQuest()
-    C_QuestLog.SetSelectedQuest(id)
-    local _, objectives = GetQuestLogQuestText()
-    if old and old ~= 0 then C_QuestLog.SetSelectedQuest(old) end
+    if not inLog[id] then return end
+    local objectives = Log.WhileSelected(id, function() return (select(2, GetQuestLogQuestText())) end)
     if type(objectives) == "string" and objectives ~= "" then return objectives end
 end
 function QM.Text(id)
@@ -542,7 +500,7 @@ end
 local function Details(tip, id)
     local q = QUESTS[id]
     if not q then return end
-    tip:AddLine(L.QUEST_DETAIL_LEVELS:format(q[2], q[3], id), 0.6, 0.6, 0.6)
+    ns.Hint(tip, L.QUEST_DETAIL_LEVELS:format(q[2], q[3], id))
     local text = QM.Text(id)
     if text then tip:AddLine(text, 1, 1, 1, true) end
     local t = QM.TurnIn(id)
@@ -552,15 +510,15 @@ end
 function givers:Tooltip(pin, tip)
     local mark = pin.mark
     local shift = IsShiftKeyDown()
-    tip:SetText(WhoName(mark), 1, 1, 1)
+    tip:SetText(QM.WhoName(mark), 1, 1, 1)
     tip:AddLine(L.QUESTS_HERE, 0.7, 0.7, 0.7)
     for _, id in ipairs(mark.quests) do
         tip:AddLine(QuestLine(id))
         if shift then Details(tip, id) end
     end
-    tip:AddLine(("%s  %s"):format(Geo.Name(mark.m), ns.Coords(mark.x, mark.y)), 0.6, 0.6, 0.6)
-    tip:AddLine(L.CLICK_NAVIGATE, 0.6, 0.6, 0.6)
-    if not shift then tip:AddLine(L.QUEST_SHIFT_DETAILS, 0.6, 0.6, 0.6) end
+    ns.Hint(tip, Geo.Where(mark.m, mark.x, mark.y))
+    ns.Hint(tip, L.CLICK_NAVIGATE)
+    if not shift then ns.Hint(tip, L.QUEST_SHIFT_DETAILS) end
 end
 
 function givers:OnClick(pin, button)
@@ -644,11 +602,7 @@ function QM.Areas()
                     pts[#pts + 1] = y + math.sin(k * math.pi / 4) * AREA_PAD
                 end
             end
-            local best, bd
-            for _, m in ipairs(group) do
-                local d = (m.u * W - cx) ^ 2 + (m.v * H - cy) ^ 2
-                if not bd or d < bd then best, bd = m, d end
-            end
+            local best = ns.Least(group, function(m) return (m.u * W - cx) ^ 2 + (m.v * H - cy) ^ 2 end)
             local hull = Hull(pts)
             local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
             for i = 1, #hull - 1, 2 do
@@ -721,18 +675,12 @@ end
 local BUY_ICON = "Interface\\Icons\\INV_Misc_Coin_01"
 -- "Zmap: objectives", as areas (each group of its mobs and objects outlined, with a mark in its middle) or as dots (one
 -- for each of them); with both, who takes a quest that is done, what is bought and where to get to.
-local objectives = ns.Pins.New("objectives", { level = 47, size = 14, minZoom = 3, cull = true })
+local objectives = ns.Pins.New("objectives", { level = 47, size = 14, minZoom = 3, cull = true,
+    options = { "dataMarks", "dataGaps", "trackedOnly", "quests" } })
 QM.objectivesLayer = objectives
 function objectives:Shown()
     return ns.Opt("dataMarks") ~= "off" and ns.Map.Zoom() >= self.minZoom
 end
--- (up to 1.7.13: "objectives" showed them, "objectiveAreas" as areas or as dots)
-ns.On("ZMAP_DB", function()
-    local o = ns.db.opt
-    if o.objectives == nil and o.objectiveAreas == nil then return end
-    o.dataMarks = o.objectives == false and "off" or o.objectiveAreas == false and "dots" or "areas"
-    o.objectives, o.objectiveAreas = nil, nil
-end)
 local DIM = 0.25   -- (the other quests, while one stands out)
 
 function objectives:Refresh()
@@ -788,24 +736,16 @@ function objectives:OnHidden() ClearAreas() end
 
 function objectives:Tooltip(pin, tip)
     local mark = pin.mark
-    tip:SetText(WhoName(mark), 1, 1, 1)
+    tip:SetText(QM.WhoName(mark), 1, 1, 1)
     if mark.turnIn then
         tip:AddLine(L.TURN_IN:format(QM.Title(mark.quest)), 0.4, 1, 0.4, true)
     else
         if mark.buy then tip:AddLine(L.QUEST_BUY, 1, 0.82, 0) end
         if mark.reach then tip:AddLine(L.QUEST_REACH, 1, 0.82, 0) else tip:AddLine(QuestLine(mark.quest)) end
-        for _, o in ipairs(C_QuestLog.GetQuestObjectives(mark.quest) or {}) do
-            if o.text and o.text ~= "" then
-                if o.finished then tip:AddLine(o.text, 0.5, 0.5, 0.5, true) else tip:AddLine(o.text, 1, 1, 1, true) end
-            end
-        end
+        Log.AddObjectives(tip, mark.quest)
     end
-    if IsShiftKeyDown() then
-        Details(tip, mark.quest)
-    else
-        tip:AddLine(L.QUEST_SHIFT_DETAILS, 0.6, 0.6, 0.6)
-    end
-    tip:AddLine(ns.Opt("gameTracks") ~= "off" and L.QUEST_HINT_TRACK or L.QUEST_HINT, 0.6, 0.6, 0.6)
+    if IsShiftKeyDown() then Details(tip, mark.quest) else ns.Hint(tip, L.QUEST_SHIFT_DETAILS) end
+    ns.Hint(tip, QM.ClickHint())
 end
 
 -- a quest of your log: its details in Zmap's quest log (QM.Click); with Ctrl, the arrow there
@@ -823,12 +763,6 @@ end
 -- What a giver really offers, told by the game as you talk to it: the quests of the data it gives that it does not
 -- offer are left off the map (the data cannot know all that holds a quest back). They come back on a level up, or
 -- when you turn in a quest to that giver or one it gave (the next step of a chain); other turn-ins keep them off.
-local function TalkingTo()
-    local guid = UnitGUID("npc")
-    if not guid or (issecretvalue and issecretvalue(guid)) then return end
-    local kind, _, _, _, _, npc = strsplit("-", guid)
-    return kind == "Creature" and tonumber(npc) or nil
-end
 local function Offered(npc, questIDs)
     if not npc then return end
     local offered = {}
@@ -836,7 +770,7 @@ local function Offered(npc, questIDs)
         offered[id] = true
         ns.QuestContent.Found(id)
     end
-    local level, race, class = UnitLevel("player") or 1, RaceBit(), ClassBit()
+    local level, race, class = ns.You.Level(), RaceBit(), ClassBit()
     local changed = false
     for id, q in pairs(QUESTS) do
         for _, giver in ipairs(q[6]) do
@@ -853,26 +787,27 @@ local function Offered(npc, questIDs)
     end
 end
 local listed = {}   -- [npcID] = when it showed its list of quests (picking one from it opens that quest's details)
+local function Listed(questIDs)
+    local npc = ns.NpcID(UnitGUID("npc"))
+    if npc then listed[npc] = GetTime() end
+    Offered(npc, questIDs)
+end
 ns.On("GOSSIP_SHOW", function()
     if not (C_GossipInfo and C_GossipInfo.GetAvailableQuests) then return end
     local ids = {}
     for _, info in ipairs(C_GossipInfo.GetAvailableQuests() or {}) do ids[#ids + 1] = info.questID end
-    local npc = TalkingTo()
-    if npc then listed[npc] = GetTime() end
-    Offered(npc, ids)
+    Listed(ids)
 end)
 ns.On("QUEST_GREETING", function()
     local ids = {}
     for i = 1, (GetNumAvailableQuests and GetNumAvailableQuests() or 0) do
         ids[#ids + 1] = select(5, GetAvailableQuestInfo(i))
     end
-    local npc = TalkingTo()
-    if npc then listed[npc] = GetTime() end
-    Offered(npc, ids)
+    Listed(ids)
 end)
 -- a giver with a single quest opens it straight away: that is all it offers
 ns.On("QUEST_DETAIL", function()
-    local npc, id = TalkingTo(), GetQuestID and GetQuestID()
+    local npc, id = ns.NpcID(UnitGUID("npc")), GetQuestID and GetQuestID()
     if npc and id and id > 0 and not (listed[npc] and GetTime() - listed[npc] < 60) then Offered(npc, { id }) end
 end)
 ns.On("PLAYER_LEVEL_UP", function() if ns.char.notOffered then wipe(ns.char.notOffered) end end)
@@ -899,13 +834,9 @@ ns.On("UPDATE_FACTION", later)   -- (quests that need a standing, a profession o
 ns.On("SKILL_LINES_CHANGED", later)
 ns.On("SPELLS_CHANGED", later)
 ns.On("ZMAP_OPTION", function(key)
-    if key == "trivial" then givers:Update() end
     if key == "repeatable" or key == "questContent" then
         dirty = true
         givers:Update()
-    end
-    if key == "dataMarks" or key == "dataGaps" or key == "trackedOnly" or key == "quests" then
-        objectives:Update()
     end
 end)
 ns.On("QUEST_POI_UPDATE", ns.Debounce(0.5, function() objectives:Update() end))   -- (the game learned where a quest is)

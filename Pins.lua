@@ -13,12 +13,15 @@ Pins.providers = providers
 local Provider = {}
 Provider.__index = Provider
 
--- spec: level (stacking, higher on top), size, option (the setting that shows it), minZoom, maxZoom,
---       mouse (false: labels the cursor goes through), land (what the data puts on the land: hidden where you have
---       not discovered it, with the option "hideUnexploredIcons"), and the methods Refresh, Tooltip, OnClick, OnEnter
+-- spec: level (stacking, higher on top), size, option (the setting that shows it), options (other settings that change
+--       what it shows), minZoom, maxZoom, mouse (false: labels the cursor goes through), land (what the data puts on
+--       the land: hidden where you have not discovered it, with the option "hideUnexploredIcons"), and the methods
+--       Refresh, Tooltip, OnClick, OnEnter
 function Pins.New(name, spec)
     local p = setmetatable(spec or {}, Provider)
     p.name = name
+    p.changedBy = { [p.option or ""] = true }
+    for _, option in ipairs(p.options or {}) do p.changedBy[option] = true end
     p.active, p.pool = {}, {}
     providers[#providers + 1] = p
     if root then p:CreateFrame() end
@@ -121,6 +124,22 @@ function Provider:Shown()
 end
 
 function Provider:Refresh() end
+
+-- what several of them have on their pins: a name under it, a ring (the minimap's ping) round it
+function Pins.Label(pin, font)
+    local label = pin:CreateFontString(nil, "OVERLAY", font)
+    label:SetPoint("TOP", pin, "BOTTOM", 0, -1)
+    label:SetShadowOffset(1, -1)
+    return label
+end
+function Pins.Ring(pin, size)
+    local ring = pin:CreateTexture(nil, "BACKGROUND")
+    ring:SetTexture("Interface\\Minimap\\UI-Minimap-Ping-Expand")
+    ring:SetBlendMode("ADD")
+    ring:SetPoint("CENTER")
+    ring:SetSize(size, size)
+    return ring
+end
 
 -- one provider again (its data changed)
 local refreshing   -- the provider refreshing (Pins.ViewBox notes the box it covers)
@@ -265,7 +284,7 @@ ns.On("ZMAP_VIEW", OnView)
 ns.On("ZMAP_SHOW", function() lastZoom = nil; Pins.UpdateAll() end)
 ns.On("ZMAP_OPTION", function(key)
     for _, p in ipairs(providers) do
-        if p.option == key or key == "iconScale" then p:Update() end
+        if p.changedBy[key] or key == "iconScale" then p:Update() end
     end
     if key == "iconScale" then Pins.Layout() end
 end)

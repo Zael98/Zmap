@@ -8,37 +8,28 @@
 -- Track, Share and Abandon; so does a click on its marks on the map. The top bar's Quests button shows and hides
 -- it; the wheel scrolls it. Its size, side, background and the automatic tracking are options.
 local _, ns = ...
-local L, Geo = ns.L, ns.Geo
+local L, Geo, Log, G = ns.L, ns.Geo, ns.QuestLog, ns.GameText
 local QP = {}
 ns.QuestPanel = QP
 
 local WIDTH, TOP, BOTTOM, PAD = 300, 58, 34, 8
 QP.WIDTH = WIDTH
-local GOLD = { 1, 0.82, 0 }
+local GOLD, WHITE = { 1, 0.82, 0 }, { 1, 1, 1 }
 local SORTS = { "zone", "level", "near" }
+local SORT_NAMES = { zone = L.QUEST_SORT_ZONE, level = L.QUEST_SORT_LEVEL, near = L.QUEST_SORT_NEAR }
 local panel, view, content, buttons, toolbar
 local pools = { header = {}, quest = {}, line = {}, text = {}, reward = {}, link = {} }
 local used = {}       -- [kind] = how many of the pool are in use
 local scroll = 0      -- pixels scrolled
 local shownQuest      -- the quest whose details are shown (nil: the list)
 
-local function G(name, fallback)
-    local s = _G[name]
-    return type(s) == "string" and s ~= "" and s or fallback
-end
-
 local function Height(fs) return fs:GetStringHeight() or 12 end
-
--- the map to its nearest objective (or who takes it), and the arrow
-local function GoTo(id)
-    if not ns.QuestMap.GoTo(id) then ns.Print(L.QUEST_NOWHERE) end
-end
 
 -- the quest's link in the chat (Shift-click)
 local function LinkQuest(id)
     local link = GetQuestLink and GetQuestLink(id)
     if not link then return false end
-    if not (ChatEdit_InsertLink and ChatEdit_InsertLink(link)) and ChatFrame_OpenChat then ChatFrame_OpenChat(link) end
+    ns.InsertInChat(link)
     return true
 end
 
@@ -69,79 +60,20 @@ local function CopyURL(url)
     StaticPopup_Show("ZMAP_COPY_URL", L.COPY_URL, nil, url)
 end
 
-local function SortName(mode)
-    if mode == "level" then return L.QUEST_SORT_LEVEL elseif mode == "near" then return L.QUEST_SORT_NEAR end
-    return L.QUEST_SORT_ZONE
-end
+local function SortMode() return ns.db.questSort or "zone" end
 
 --------------------------------------------------------------------------------------------------------------
 -- What the log holds
 --------------------------------------------------------------------------------------------------------------
-
--- the quests of your log in its order: { id, info, header }
-local function LogEntries()
-    local out, header = {}, ""
-    for i = 1, C_QuestLog.GetNumQuestLogEntries() do
-        local info = C_QuestLog.GetInfo(i)
-        if info and info.isHeader then
-            header = info.title or ""
-        elseif info and info.questID and info.questID > 0 and not info.isHidden then
-            out[#out + 1] = { id = info.questID, info = info, header = header }
-        end
-    end
-    return out
-end
 
 local function MaxQuests()
     local max = C_QuestLog.GetMaxNumQuestsCanAccept and C_QuestLog.GetMaxNumQuestsCanAccept()
     return (type(max) == "number" and max > 0) and max or (type(MAX_QUESTS) == "number" and MAX_QUESTS) or 25
 end
 
-local function LevelOf(id, info)
-    local level = info and info.level
-    if not level or level == 0 then level = ns.QUESTS and ns.QUESTS[id] and ns.QUESTS[id][2] end
-    return level and level > 0 and level or nil
-end
-
-local function Level(id, info)
-    local level = LevelOf(id, info)
-    return level and ("[" .. level .. "] ") or ""
-end
-
--- the colour of how hard it is for you (grey, green, yellow, orange, red), as the map's levels
-local function Difficulty(id, info)
-    local level = LevelOf(id, info)
-    if not level then return GOLD end
-    return { ns.LevelColor(level) }
-end
-
--- its tags in the game's words: elite, group, dungeon, raid...
-local function Tags(id, info)
-    local tag = C_QuestLog.GetQuestTagInfo and C_QuestLog.GetQuestTagInfo(id)
-    local name = tag and tag.tagName ~= "" and tag.tagName
-    if not name and info and info.suggestedGroup and info.suggestedGroup > 1 then
-        name = L.QUEST_GROUP_TAG:format(info.suggestedGroup)
-    end
-    return name and (" |cff9fd0ff(" .. name .. ")|r") or ""
-end
-
--- a quest of your log for the map: its level (nil: not known), and its line as the log shows it; both with their colour
-local function InfoOf(id)
-    local index = C_QuestLog.GetLogIndexForQuestID and C_QuestLog.GetLogIndexForQuestID(id)
-    return index and C_QuestLog.GetInfo(index)
-end
-function QP.Level(id)
-    local info = InfoOf(id)
-    return LevelOf(id, info), Difficulty(id, info)
-end
-function QP.Line(id)
-    local info = InfoOf(id)
-    return Level(id, info) .. ns.QuestMap.Title(id) .. Tags(id, info), Difficulty(id, info)
-end
-
 -- who of your group has it too
 local function Mates(id)
-    local n = ns.QuestGroup and #ns.QuestGroup.For(id) or 0
+    local n = #ns.QuestGroup.For(id)
     return n > 0 and (" |cff66ccff[+" .. n .. "]|r") or ""
 end
 
@@ -174,8 +106,8 @@ end
 local function Matches(e, query)
     if query == "" then return true end
     if ns.QuestMap.Title(e.id):lower():find(query, 1, true) then return true end
-    for _, o in ipairs(C_QuestLog.GetQuestObjectives(e.id) or {}) do
-        if o.text and o.text:lower():find(query, 1, true) then return true end
+    for _, o in ipairs(Log.Objectives(e.id)) do
+        if o.text:lower():find(query, 1, true) then return true end
     end
     return false
 end
@@ -189,7 +121,8 @@ end
 -- Rows (pooled; laid out down the content, y going down)
 --------------------------------------------------------------------------------------------------------------
 
-local function Take(kind, make)
+-- the next free row of a kind (make(): one more of them), at y, `left` pixels in (right: and as many from the right)
+local function Take(kind, make, y, left, right)
     used[kind] = (used[kind] or 0) + 1
     local row = pools[kind][used[kind]]
     if not row then
@@ -197,6 +130,9 @@ local function Take(kind, make)
         pools[kind][used[kind]] = row
     end
     row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", content, "TOPLEFT", left, -y)
+    if right then row:SetPoint("RIGHT", content, "RIGHT", -right, 0) end
+    row.y = y
     row:Show()
     return row
 end
@@ -217,13 +153,12 @@ end
 
 -- a text down the content: font, colour, indent; the y below it
 local function Text(y, text, font, color, indent, gap)
-    local fs = Take("text", TextRow)
+    local fs = Take("text", TextRow, y, PAD + (indent or 0))
     fs:SetFontObject(font or "GameFontHighlight")
     fs:SetWidth(WIDTH - 2 * PAD - (indent or 0) - 8)
     fs:SetText(text)
-    fs:SetTextColor(color and color[1] or 1, color and color[2] or 1, color and color[3] or 1)
-    fs:SetPoint("TOPLEFT", content, "TOPLEFT", PAD + (indent or 0), -y)
-    fs.y = y
+    color = color or WHITE
+    fs:SetTextColor(color[1], color[2], color[3])
     return y + Height(fs) + (gap or 4)
 end
 
@@ -235,20 +170,18 @@ local function LinkRow()
     b.text:SetWidth(WIDTH - 2 * PAD - 8)
     b.text:SetJustifyH("LEFT")
     b.text:SetWordWrap(true)
-    b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    ns.Lights(b)
     b:SetScript("OnClick", function(self) if self.onClick then self.onClick() end end)
     return b
 end
 
 local function Link(y, text, onClick)
-    local b = Take("link", LinkRow)
+    local b = Take("link", LinkRow, y, PAD, PAD)
     b.text:SetText(text)
     b.text:SetTextColor(0.55, 0.85, 1)
-    b:SetPoint("TOPLEFT", content, "TOPLEFT", PAD, -y)
-    b:SetPoint("RIGHT", content, "RIGHT", -PAD, 0)
     local h = Height(b.text)
     b:SetHeight(h)
-    b.y, b.onClick = y, onClick
+    b.onClick = onClick
     return y + h + 6
 end
 
@@ -272,7 +205,7 @@ local function HeaderRow()
     b.fold = b:CreateTexture(nil, "OVERLAY")
     b.fold:SetSize(14, 14)
     b.fold:SetPoint("RIGHT", -6, 1)
-    b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    ns.Lights(b)
     b:SetScript("OnClick", function(self, button)
         if button == "RightButton" then return QP.HeaderMenu(self, self.title, self.quests) end
         ns.db.questFolded = ns.db.questFolded or {}
@@ -309,7 +242,7 @@ local function QuestRow()
     b.check.mark:SetAllPoints()
     b.check.mark:SetAtlas("checkmark-minimal")
     b.check:SetScript("OnClick", function(self) QP.ToggleWatch(self:GetParent().quest) end)
-    b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    ns.Lights(b)
     b:SetScript("OnClick", function(self, button)
         if button == "LeftButton" and IsShiftKeyDown() and LinkQuest(self.quest) then return end
         if button == "RightButton" then QP.Menu(self, self.quest) else QP.Show(self.quest) end
@@ -336,19 +269,16 @@ end
 
 local function Quest(y, e, mode)
     local id, info = e.id, e.info
-    local q = Take("quest", QuestRow)
-    q:SetPoint("TOPLEFT", content, "TOPLEFT", PAD - 4, -y)
-    q.y = y
-    q:SetPoint("RIGHT", content, "RIGHT", -PAD, 0)
+    local q = Take("quest", QuestRow, y, PAD - 4, PAD)
     q.quest = id
     local away = mode == "near" and e.yards and (" |cff999999" .. L.YARDS:format(math.floor(e.yards + 0.5)) .. "|r") or ""
-    q.text:SetText(Level(id, info) .. ns.QuestMap.Title(id) .. Tags(id, info) .. Mates(id) .. away)
-    local c = Difficulty(id, info)
+    local line, c = Log.Line(id, info)
+    q.text:SetText(line .. Mates(id) .. away)
     q.text:SetTextColor(c[1], c[2], c[3])
     SetIcon(q, id)
     local color = ns.QuestMap.Color(id)
     q.stripe:SetColorTexture(color and color[1] or 0.5, color and color[2] or 0.5, color and color[3] or 0.5, color and 1 or 0)
-    q.check.mark:SetShown(C_QuestLog.GetQuestWatchType and C_QuestLog.GetQuestWatchType(id) ~= nil)
+    q.check.mark:SetShown(Log.IsWatched(id))
     local h = math.max(20, Height(q.text) + 6)
     q:SetHeight(h)
     y = y + h
@@ -356,10 +286,8 @@ local function Quest(y, e, mode)
     if C_QuestLog.IsComplete(id) then
         y = Text(y, "- " .. G("QUEST_WATCH_QUEST_READY", L.QUEST_READY), "GameFontHighlightSmall", { 0.4, 1, 0.4 }, 26)
     else
-        for _, o in ipairs(C_QuestLog.GetQuestObjectives(id) or {}) do
-            if o.text and o.text ~= "" and not o.finished then
-                y = Text(y, "- " .. o.text, "GameFontHighlightSmall", { 0.85, 0.85, 0.85 }, 26, 2)
-            end
+        for _, o in ipairs(Log.Objectives(id)) do
+            if not o.finished then y = Text(y, "- " .. o.text, "GameFontHighlightSmall", { 0.85, 0.85, 0.85 }, 26, 2) end
         end
     end
     return y + 6
@@ -367,14 +295,14 @@ end
 
 local function ShowList()
     local y = 4
-    local query, mode = Query(), ns.db.questSort or "zone"
-    local entries = LogEntries()
+    local query, mode = Query(), SortMode()
+    local entries = Log.Entries()
     local shown = {}
     for _, e in ipairs(entries) do
         if Matches(e, query) then shown[#shown + 1] = e end
     end
     if mode == "level" then
-        for _, e in ipairs(shown) do e.level = LevelOf(e.id, e.info) or 0 end
+        for _, e in ipairs(shown) do e.level = Log.Level(e.id, e.info) or 0 end
         table.sort(shown, function(a, b)
             if a.level ~= b.level then return a.level < b.level end
             return ns.QuestMap.Title(a.id) < ns.QuestMap.Title(b.id)
@@ -391,14 +319,11 @@ local function ShowList()
     local header, folded
     for _, e in ipairs(shown) do
         if mode == "zone" and e.header ~= (header and header.title) then
-            header = Take("header", HeaderRow)
-            header:SetPoint("TOPLEFT", content, "TOPLEFT", 2, -y)
-            header.y = y
-            header:SetPoint("RIGHT", content, "RIGHT", -2, 0)
+            header = Take("header", HeaderRow, y, 2, 2)
             header.title, header.quests = e.header, {}
             header.text:SetText(e.header)
             folded = foldedSet[e.header] == true and query == ""   -- (a search shows what it finds)
-            header.fold:SetTexture(folded and "Interface\\Buttons\\UI-PlusButton-Up" or "Interface\\Buttons\\UI-MinusButton-Up")
+            ns.FoldMark(header.fold, not folded)
             y = y + 24
         end
         if header then table.insert(header.quests, e.id) end
@@ -444,9 +369,7 @@ local function RewardRow()
 end
 
 local function Reward(y, r, kind, index, id)
-    local f = Take("reward", RewardRow)
-    f:SetPoint("TOPLEFT", content, "TOPLEFT", PAD, -y)
-    f.y = y
+    local f = Take("reward", RewardRow, y, PAD)
     f.icon:SetTexture(r[2])
     f.count:SetText(r[3] and r[3] > 1 and r[3] or "")
     f.name:SetText(r[1] or "")
@@ -454,36 +377,27 @@ local function Reward(y, r, kind, index, id)
     return y + 32
 end
 
--- the game's text of a quest of your log (it reads the selected quest: the selection is put back)
+-- the game's text of a quest of your log: { description, objectives, rewards, choices, money, xp }
 local function QuestText(id)
-    local old = C_QuestLog.GetSelectedQuest and C_QuestLog.GetSelectedQuest()
-    C_QuestLog.SetSelectedQuest(id)
-    local description, objectives = GetQuestLogQuestText()
-    local rewards, choices = {}, {}
-    for i = 1, (GetNumQuestLogRewards and GetNumQuestLogRewards(id) or 0) do
-        local name, texture, count = GetQuestLogRewardInfo(i, id)
-        rewards[#rewards + 1] = { name, texture, count }
-    end
-    for i = 1, (GetNumQuestLogChoices and GetNumQuestLogChoices(id, true) or 0) do
-        local name, texture, count = GetQuestLogChoiceInfo(i)
-        choices[#choices + 1] = { name, texture, count }
-    end
-    local money = GetQuestLogRewardMoney and GetQuestLogRewardMoney(id) or 0
-    local xp = GetQuestLogRewardXP and GetQuestLogRewardXP(id) or 0
-    if old and old ~= 0 then C_QuestLog.SetSelectedQuest(old) end
-    return description, objectives, rewards, choices, money, xp
+    return Log.WhileSelected(id, function()
+        local t = { rewards = {}, choices = {} }
+        t.description, t.objectives = GetQuestLogQuestText()
+        for i = 1, (GetNumQuestLogRewards and GetNumQuestLogRewards(id) or 0) do t.rewards[i] = { GetQuestLogRewardInfo(i, id) } end
+        for i = 1, (GetNumQuestLogChoices and GetNumQuestLogChoices(id, true) or 0) do t.choices[i] = { GetQuestLogChoiceInfo(i) } end
+        t.money = GetQuestLogRewardMoney and GetQuestLogRewardMoney(id) or 0
+        t.xp = GetQuestLogRewardXP and GetQuestLogRewardXP(id) or 0
+        return t
+    end)
 end
 
 local function ShowDetails(id)
-    local description, objectives, rewards, choices, money, xp = QuestText(id)
-    local info = C_QuestLog.GetLogIndexForQuestID and C_QuestLog.GetInfo(C_QuestLog.GetLogIndexForQuestID(id) or 0)
-    local y = Text(4, Level(id, info) .. ns.QuestMap.Title(id) .. Tags(id, info), "GameFontNormalLarge", Difficulty(id, info), 0, 10)
+    local t = QuestText(id)
+    local description, objectives, rewards, choices, money, xp = t.description, t.objectives, t.rewards, t.choices, t.money, t.xp
+    local line, c = Log.Line(id)
+    local y = Text(4, line, "GameFontNormalLarge", c, 0, 10)
     if objectives and objectives ~= "" then y = Text(y, objectives, "GameFontHighlight", nil, 0, 8) end
-    for _, o in ipairs(C_QuestLog.GetQuestObjectives(id) or {}) do
-        if o.text and o.text ~= "" then
-            local c = o.finished and { 0.5, 0.5, 0.5 } or { 1, 1, 1 }
-            y = Text(y, "- " .. o.text, "GameFontHighlightSmall", c, 6, 2)
-        end
+    for _, o in ipairs(Log.Objectives(id)) do
+        y = Text(y, "- " .. o.text, "GameFontHighlightSmall", o.finished and { 0.5, 0.5, 0.5 } or WHITE, 6, 2)
     end
     if C_QuestLog.IsComplete(id) then y = Text(y, G("QUEST_WATCH_QUEST_READY", L.QUEST_READY), "GameFontNormal", { 0.4, 1, 0.4 }) end
     -- who takes it (a click: the arrow there)
@@ -494,7 +408,7 @@ local function ShowDetails(id)
         end)
     end
     -- your group's progress on it
-    local mates = ns.QuestGroup and ns.QuestGroup.For(id) or {}
+    local mates = ns.QuestGroup.For(id)
     if #mates > 0 then
         y = Text(y + 4, L.QUEST_PARTY, "GameFontNormal", GOLD)
         for _, m in ipairs(mates) do
@@ -525,8 +439,7 @@ local function ShowDetails(id)
     end
     panel.title:SetText(G("QUEST_LOG", "Quest Log"))
     -- the buttons: back, go there, track, share, abandon
-    local watched = C_QuestLog.GetQuestWatchType and C_QuestLog.GetQuestWatchType(id) ~= nil
-    buttons.track:SetText(watched and G("UNTRACK_QUEST_ABBREV", "Untrack") or G("TRACK_QUEST_ABBREV", "Track"))
+    buttons.track:SetText(Log.IsWatched(id) and G("UNTRACK_QUEST_ABBREV", "Untrack") or G("TRACK_QUEST_ABBREV", "Track"))
     buttons.share:SetEnabled(QP.CanShare(id))
     buttons.abandon:SetEnabled(not C_QuestLog.CanAbandonQuest or C_QuestLog.CanAbandonQuest(id))
     buttons.go:SetEnabled(ns.QuestMap.Next(id) ~= nil)
@@ -549,13 +462,11 @@ end
 local function Paint()
     if not (panel and panel:IsShown()) then return end
     ReleaseAll()
-    if shownQuest and not (C_QuestLog.GetLogIndexForQuestID and C_QuestLog.GetLogIndexForQuestID(shownQuest)) then
-        shownQuest = nil   -- (no longer in the log)
-    end
+    if shownQuest and not Log.Has(shownQuest) then shownQuest = nil end   -- (no longer in the log)
     local total = shownQuest and ShowDetails(shownQuest) or ShowList()
     for _, b in pairs(buttons) do b:SetShown(shownQuest ~= nil) end
     toolbar:SetShown(shownQuest == nil)
-    toolbar.sort:SetText(SortName(ns.db.questSort))
+    toolbar.sort:SetText(SORT_NAMES[SortMode()])
     view:SetPoint("TOPLEFT", panel, "TOPLEFT", 4, shownQuest and -30 or -TOP)
     view:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -4, shownQuest and BOTTOM or 6)
     content:SetHeight(math.max(total, 1))
@@ -570,7 +481,7 @@ local function Button(text, onClick) return ns.Button(panel, text, 50, onClick) 
 function QP.FoldAll()
     ns.db.questFolded = ns.db.questFolded or {}
     local zones, open = {}, false
-    for _, e in ipairs(LogEntries()) do
+    for _, e in ipairs(Log.Entries()) do
         if not zones[e.header] then
             zones[e.header] = true
             if not ns.db.questFolded[e.header] then open = true end
@@ -582,11 +493,7 @@ end
 
 -- by zone, by level, nearest first (the next one)
 function QP.CycleSort()
-    local now, nextMode = ns.db.questSort or "zone", SORTS[1]
-    for i, mode in ipairs(SORTS) do
-        if mode == now then nextMode = SORTS[i % #SORTS + 1] end
-    end
-    ns.db.questSort = nextMode
+    ns.db.questSort = ns.NextOf(SORTS, SortMode())
     scroll = 0
     Paint()
 end
@@ -617,48 +524,16 @@ end
 
 local function Create()
     local frame = ns.Map.Frame()
-    panel = CreateFrame("Frame", nil, frame.viewport, "BackdropTemplate")
-    panel:SetWidth(WIDTH)
-    panel:SetFrameLevel(frame.viewport:GetFrameLevel() + 200)
-    panel:EnableMouse(true)
+    -- (folded away to a tab at the map's corner, as the layers panel)
+    panel = ns.SidePanel(WIDTH, "Next", 92, L.OPT_QUESTS, function(open) QP.Toggle(open) end)
+    panel.tab.icon:SetAtlas("QuestNormal")
+    panel.tab:Hide()
+    frame.questsPanel, frame.questsTab = panel, panel.tab
     panel:EnableMouseWheel(true)
     panel:SetScript("OnMouseWheel", function(_, delta)
         scroll = scroll - delta * 40
         Scroll()
     end)
-    panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    panel:SetBackdropBorderColor(0.62, 0.55, 0.38, 0.9)
-    panel.title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    panel.title:SetPoint("TOPLEFT", 10, -9)
-    -- folded away to a tab at the map's corner, as the layers panel
-    local fold = CreateFrame("Button", nil, panel)
-    fold:SetSize(22, 22)
-    fold:SetPoint("TOPRIGHT", -4, -4)
-    fold:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up")
-    fold:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Down")
-    fold:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
-    fold:SetScript("OnClick", function() QP.Toggle(false) end)
-    panel.foldButton = fold
-    local tab = CreateFrame("Button", nil, frame.viewport, "BackdropTemplate")
-    tab:SetSize(92, 24)
-    tab:SetFrameLevel(frame.viewport:GetFrameLevel() + 200)
-    tab:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    tab:SetBackdropBorderColor(0.62, 0.55, 0.38, 0.9)
-    tab.icon = tab:CreateTexture(nil, "ARTWORK")
-    tab.icon:SetSize(16, 16)
-    tab.icon:SetPoint("LEFT", 6, 0)
-    tab.icon:SetAtlas("QuestNormal")
-    tab.text = tab:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    tab.text:SetPoint("LEFT", tab.icon, "RIGHT", 5, 0)
-    tab.text:SetText(L.OPT_QUESTS)
-    tab:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-    tab:SetScript("OnClick", function() QP.Toggle(true) end)
-    tab:Hide()
-    panel.tab = tab
-    frame.questsTab = tab
-    frame.questsPanel = panel
     -- the list's bar: search, order, fold every zone
     toolbar = CreateFrame("Frame", nil, panel)
     toolbar:SetPoint("TOPLEFT", 8, -28)
@@ -675,7 +550,7 @@ local function Create()
     end)
     toolbar.fold = ns.Button(toolbar, "+/-", 30, QP.FoldAll, L.QUEST_FOLD_ALL)
     toolbar.fold:SetPoint("RIGHT", 0, 0)
-    toolbar.sort = ns.Button(toolbar, SortName(ns.db.questSort), 76, QP.CycleSort, L.QUEST_SORT_TIP)
+    toolbar.sort = ns.Button(toolbar, SORT_NAMES[SortMode()], 76, QP.CycleSort, L.QUEST_SORT_TIP)
     toolbar.sort:SetPoint("RIGHT", toolbar.fold, "LEFT", -4, 0)
     view = CreateFrame("Frame", nil, panel)
     view:SetPoint("TOPLEFT", panel, "TOPLEFT", 4, -TOP)
@@ -686,7 +561,7 @@ local function Create()
     content:SetPoint("TOPRIGHT")
     buttons = {
         back = Button(G("BACK", "Back"), function() QP.Show(nil) end),
-        go = Button(L.QUEST_GO, function() GoTo(shownQuest) end),
+        go = Button(L.QUEST_GO, function() ns.QuestMap.GoTo(shownQuest) end),
         track = Button("", function() QP.ToggleWatch(shownQuest) end),
         share = Button(G("SHARE_QUEST_ABBREV", "Share"), function() QP.Share(shownQuest) end),
         abandon = Button(G("ABANDON_QUEST_ABBREV", "Abandon"), function() QP.Abandon(shownQuest) end),
@@ -750,7 +625,7 @@ function QP.Show(id)
     QP.Toggle(true)
     if id then
         local mark = ns.QuestMap.Next(id)
-        if mark then ns.Map.GoTo(mark.u, mark.v, math.max(ns.Map.Zoom(), 6)) end
+        if mark then ns.Map.Show(mark.u, mark.v) end
     end
 end
 
@@ -762,29 +637,17 @@ function QP.Search(text)
     Paint()
 end
 
--- Tracks a quest. The game tracks 25 at most and does nothing, without a word, when there are as many: then its own
--- message about it, and false.
-function QP.Watch(id)
-    local max = Constants and Constants.QuestWatchConsts and Constants.QuestWatchConsts.MAX_QUEST_WATCHES
-    if max and C_QuestLog.GetNumQuestWatches and C_QuestLog.GetNumQuestWatches() >= max then
-        UIErrorsFrame:AddMessage(G("OBJECTIVES_WATCH_TOO_MANY", ""), 1, 0.1, 0.1)
-        return false
-    end
-    C_QuestLog.AddQuestWatch(id)
-    return true
-end
-
 function QP.ToggleWatch(id)
     if not id then return end
-    if C_QuestLog.GetQuestWatchType(id) ~= nil then C_QuestLog.RemoveQuestWatch(id) else QP.Watch(id) end
+    if Log.IsWatched(id) then C_QuestLog.RemoveQuestWatch(id) else Log.Watch(id) end
     Paint()
 end
 
 -- every quest of a zone tracked, or untracked
 function QP.WatchAll(quests, on)
     for _, id in ipairs(quests or {}) do
-        local watched = C_QuestLog.GetQuestWatchType(id) ~= nil
-        if on and not watched and not QP.Watch(id) then break end
+        local watched = Log.IsWatched(id)
+        if on and not watched and not Log.Watch(id) then break end
         if not on and watched then C_QuestLog.RemoveQuestWatch(id) end
     end
     Paint()
@@ -813,21 +676,19 @@ function QP.Abandon(id)
         QuestMapQuestOptions_AbandonQuest(id)
         return
     end
-    local old = C_QuestLog.GetSelectedQuest()
-    C_QuestLog.SetSelectedQuest(id)
-    C_QuestLog.SetAbandonQuest()
-    StaticPopup_Show("ABANDON_QUEST", ns.QuestMap.Title(id))
-    C_QuestLog.SetSelectedQuest(old)
+    Log.WhileSelected(id, function()
+        C_QuestLog.SetAbandonQuest()
+        StaticPopup_Show("ABANDON_QUEST", ns.QuestMap.Title(id))
+    end)
 end
 
 -- right-click on a quest of the list
 function QP.Menu(owner, id)
     ns.ContextMenu(owner, function(_, root)
         root:CreateTitle(ns.QuestMap.Title(id))
-        root:CreateButton(L.QUEST_GO, function() GoTo(id) end)
+        root:CreateButton(L.QUEST_GO, function() ns.QuestMap.GoTo(id) end)
         if ns.QuestMap.TurnIn(id) then root:CreateButton(L.QUEST_GO_TURN_IN, function() ns.QuestMap.GoToTurnIn(id) end) end
-        local watched = C_QuestLog.GetQuestWatchType(id) ~= nil
-        root:CreateButton(watched and G("UNTRACK_QUEST", "Untrack Quest") or G("TRACK_QUEST", "Track Quest"), function() QP.ToggleWatch(id) end)
+        root:CreateButton(Log.IsWatched(id) and G("UNTRACK_QUEST", "Untrack Quest") or G("TRACK_QUEST", "Track Quest"), function() QP.ToggleWatch(id) end)
         if GetQuestLink then root:CreateButton(L.QUEST_LINK, function() LinkQuest(id) end) end
         root:CreateButton(L.QUEST_WOWHEAD, function() CopyURL(QP.WowheadURL(id)) end)
         local share = root:CreateButton(G("SHARE_QUEST", "Share Quest"), function() QP.Share(id) end)
@@ -875,12 +736,12 @@ end)
 local wasDone   -- the quests ready to turn in last time (nil: not looked yet, nothing untracked the first time)
 local function Untrack()
     local now = {}
-    for _, e in ipairs(LogEntries()) do
+    for _, e in ipairs(Log.Entries()) do
         if C_QuestLog.IsComplete(e.id) then now[e.id] = true end
     end
     if wasDone and ns.Opt("autoUntrack") then
         for id in pairs(now) do
-            if not wasDone[id] and C_QuestLog.GetQuestWatchType(id) ~= nil then C_QuestLog.RemoveQuestWatch(id) end
+            if not wasDone[id] and Log.IsWatched(id) then C_QuestLog.RemoveQuestWatch(id) end
         end
     end
     wasDone = now

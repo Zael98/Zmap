@@ -126,6 +126,9 @@ function Map.GoTo(u, v, z)
     following = false
 end
 
+-- glide to a point, as close as you are, or closer in: at least to that zoom
+function Map.Show(u, v, zoom) Map.GoTo(u, v, math.max(view.z, zoom or 6)) end
+
 function Map.GoToMap(mapID)
     local l, r, t, b = Geo.Rect(mapID)
     if l then Map.GoTo((l + r) / 2, (t + b) / 2, Map.ZoomFor(mapID)) end
@@ -206,7 +209,7 @@ end
 -- The frame loop
 --------------------------------------------------------------------------------------------------------------
 
-local cursorText, playerText, statusText
+local cursorText, playerText
 
 local lastU, lastV   -- (the cursor where the text was last worked out: the zone under it is asked only on a move)
 local function UpdateCursorText()
@@ -227,7 +230,6 @@ local function UpdateCursorText()
 end
 
 function Map.SetPlayerText(text) if playerText then playerText:SetText(text or "") end end
-function Map.SetStatus(text) if statusText then statusText:SetText(text or "") end end
 
 local function UpdateFade()
     local a = 1
@@ -295,8 +297,8 @@ end
 local function ContextMenu(u, v)
     local mapID, x, y = Geo.ZoneAt(u, v)
     ns.ContextMenu(viewport, function(_, root)
-        if mapID then root:CreateTitle(("%s  %s"):format(Geo.Name(mapID), ns.Coords(x, y))) end
         if mapID then
+            root:CreateTitle(Geo.Where(mapID, x, y))
             root:CreateButton(L.MENU_PIN_HERE, function() ns.Waypoints.AddAt(u, v, { ask = true }) end)
             if ns.Opt("gamePin") then root:CreateButton(L.MENU_GAME_PIN_HERE, function() ns.GamePin.PutAt(u, v) end) end
             root:CreateButton(L.MENU_GO_HERE, function() ns.Waypoints.AddAt(u, v, { navigate = true, temp = true }) end)
@@ -371,8 +373,6 @@ function Map.SetFullscreen(on)
     if frame.fullButton then frame.fullButton:SetText(on and L.WINDOWED or L.FULLSCREEN) end
 end
 
-local Button = ns.Button
-
 local function Create()
     frame = CreateFrame("Frame", "ZmapFrame", UIParent, "BackdropTemplate")
     frame:SetToplevel(true)
@@ -381,10 +381,7 @@ local function Create()
     frame:SetResizeBounds(780, 420)   -- (narrower, the top bar's buttons would cover the search box)
     frame:SetClampedToScreen(true)
     frame:EnableMouse(true)
-    frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    frame:SetBackdropColor(0.06, 0.06, 0.07, 0.96)
-    frame:SetBackdropBorderColor(0.62, 0.55, 0.38, 1)
+    ns.Dark(frame, 0.96, 1, 0.06)
     frame:Hide()
     tinsert(UISpecialFrames, "ZmapFrame")   -- Escape closes it
 
@@ -410,11 +407,11 @@ local function Create()
     close:SetFrameLevel(frame:GetFrameLevel() + 301)
 
     -- right to left: the window's buttons
-    local x = -30
+    local at = -30
     local function Right(text, width, onClick, tooltip)
-        local b = Button(header, text, width, onClick, tooltip)
-        b:SetPoint("RIGHT", header, "RIGHT", x, 0)
-        x = x - width - 4
+        local b = ns.Button(header, text, width, onClick, tooltip)
+        b:SetPoint("RIGHT", header, "RIGHT", at, 0)
+        at = at - width - 4
         return b
     end
     frame.fullButton = Right(ns.db.window.full and L.WINDOWED or L.FULLSCREEN, 96, function()
@@ -461,8 +458,6 @@ local function Create()
     playerText:SetPoint("BOTTOMLEFT", 10, 6)
     cursorText = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     cursorText:SetPoint("BOTTOMRIGHT", -24, 6)
-    statusText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    statusText:SetPoint("BOTTOM", 0, 6)
 
     grip = CreateFrame("Button", nil, frame)
     grip:SetSize(16, 16)
@@ -515,12 +510,12 @@ function Map.Close()
 end
 
 function Map.Toggle()
-    if frame and frame:IsShown() then Map.Close() else Map.Open() end
+    if Map.IsShown() then Map.Close() else Map.Open() end
 end
 
 -- L: the map with its quest log; again, or with the map open on the log, closed
 function Map.ToggleQuests()
-    if frame and frame:IsShown() and ns.QuestPanel.Shown() then return Map.Close() end
+    if Map.IsShown() and ns.QuestPanel.Shown() then return Map.Close() end
     Map.Open()
     ns.QuestPanel.Toggle(true)
 end

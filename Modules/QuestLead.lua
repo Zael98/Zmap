@@ -3,7 +3,7 @@
 -- closest to you, by itself; "zone only": the same among those in the zone you are in. One you click is kept until you
 -- click it again.
 local _, ns = ...
-local Geo, QM = ns.Geo, ns.QuestMap
+local L, Geo, QM, Log = ns.L, ns.Geo, ns.QuestMap, ns.QuestLog
 
 local EVERY = 1        -- seconds between looks for the nearest
 local CLOSER = 0.8     -- another quest takes over from this share of the distance on, and only from
@@ -31,15 +31,17 @@ function QM.Click(id)
             return
         end
         toWatch, ns.char.nearest = nil, nil
-        if C_QuestLog.GetQuestWatchType(id) == nil then
-            if InCombatLockdown() then toWatch = id else ns.QuestPanel.Watch(id) end
+        if not Log.IsWatched(id) then
+            if InCombatLockdown() then toWatch = id else Log.Watch(id) end
         end
         C_SuperTrack.SetSuperTrackedQuestID(id)
     end
     ns.QuestPanel.Show(id)
 end
+-- (what a click does, for the marks' tooltips)
+function QM.ClickHint() return ns.Opt("gameTracks") ~= "off" and L.QUEST_HINT_TRACK or L.QUEST_HINT end
 ns.On("PLAYER_REGEN_ENABLED", function()
-    if toWatch and C_QuestLog.GetLogIndexForQuestID(toWatch) then ns.QuestPanel.Watch(toWatch) end
+    if toWatch and Log.Has(toWatch) then Log.Watch(toWatch) end
     toWatch = nil
 end)
 
@@ -50,16 +52,6 @@ end)
 local log             -- the quests of your log; nil: they changed
 local spots = {}      -- [questID] = the data's places of it, for the quests the game does not place
 local looked = {}     -- [questID] = true: looked at since the log changed
-
-local function Log()
-    if log then return log end
-    log = {}
-    for i = 1, C_QuestLog.GetNumQuestLogEntries() do
-        local info = C_QuestLog.GetInfo(i)
-        if info and not info.isHeader and info.questID and info.questID > 0 then log[#log + 1] = info.questID end
-    end
-    return log
-end
 
 -- (worked out again only when an objective of it is done, not with every wolf)
 local function Spots(id)
@@ -81,14 +73,9 @@ ns.On("QUEST_LOG_UPDATE", function() log = nil wipe(looked) end)
 -- a quest's place closest to a point of a continent (zone: of that zone alone), and how many yards away it is; nil: none
 -- there
 local function Closest(id, u, v, instance, zone)
-    local best, bd
-    for _, p in ipairs(ns.PlacesOf(id) or Spots(id)) do
-        if Geo.Instance(p.m) == instance and (not zone or p.m == zone) then
-            local d = Geo.Yards(instance, u, v, p.u, p.v)
-            if d and (not bd or d < bd) then best, bd = p, d end
-        end
-    end
-    return best, bd
+    return ns.Least(ns.PlacesOf(id) or Spots(id), function(p)
+        if Geo.Instance(p.m) == instance and (not zone or p.m == zone) then return Geo.Yards(instance, u, v, p.u, p.v) end
+    end)
 end
 
 -- the same from where you are (the minimap's mark)
@@ -109,8 +96,9 @@ local function Choose()
     local instance, now, only = Geo.Instance(mapID), QM.Tracked(), ns.Opt("trackedOnly")
     local zone = ns.Opt("gameTracks") == "zone" and mapID or nil
     local best, bd, nowAt
-    for _, id in ipairs(Log()) do
-        if not only or C_QuestLog.GetQuestWatchType(id) ~= nil then
+    log = log or Log.IDs()
+    for _, id in ipairs(log) do
+        if not only or Log.IsWatched(id) then
             local _, d = Closest(id, u, v, instance, zone)
             if C_Minimap and C_Minimap.IsInsideQuestBlob and C_Minimap.IsInsideQuestBlob(id) then d = 0 end   -- (in its area)
             if d and id == now then nowAt = d end
@@ -145,7 +133,7 @@ ns.On("QUEST_ACCEPTED", function(a, b)
     local id = b or a
     C_Timer.After(0, function()
         local chosen = ns.char.nearest
-        if BY_ITSELF[ns.Opt("gameTracks")] and QM.Tracked() == id and not (chosen and C_QuestLog.GetLogIndexForQuestID(chosen)) then
+        if BY_ITSELF[ns.Opt("gameTracks")] and QM.Tracked() == id and not (chosen and Log.Has(chosen)) then
             ns.char.nearest = id
         end
     end)

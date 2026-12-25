@@ -3,12 +3,12 @@
 -- its area ("Blizzard: quest areas"). A click opens the quest in Zmap's quest log (QuestPanel.lua; QuestLead.lua).
 -- The marks of Zmap's own data are QuestMap.lua's.
 local _, ns = ...
-local L, Geo = ns.L, ns.Geo
+local L, Geo, Log = ns.L, ns.Geo, ns.QuestLog
 
 local DARK = { 0.2, 0.1, 0 }
 local DIM = 0.25    -- (the other quests' marks, while one stands out)
-local P = ns.Pins.New("quests", { level = 50, size = 22, option = "quests", minZoom = 1.5, cull = true })
-local A = ns.Pins.New("questAreas", { level = 1, option = "gameAreas", minZoom = 1.5, cull = true })
+local P = ns.Pins.New("quests", { level = 50, size = 22, option = "quests", options = { "trackedOnly" }, minZoom = 1.5, cull = true })
+local A = ns.Pins.New("questAreas", { level = 1, option = "gameAreas", options = { "trackedOnly" }, minZoom = 1.5, cull = true })
 
 function P:OnCreate(pin)
     pin.num = pin:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -76,8 +76,7 @@ function P:Refresh()
     for id, list in pairs(Places()) do
         local done, gold = ns.BlizzardQuestPins[id], id == tracked
         -- (its level in the colour of how hard it is, as in the quest log; dark on the golden mark)
-        local level, color = ns.QuestPanel.Level(id)
-        if gold then color = DARK end
+        local level, color = Log.Level(id), gold and DARK or Log.Color(id)
         for _, q in ipairs(ns.QuestMap.Shown(id) and list or {}) do
             if q.u > u0 and q.u < u1 and q.v > v0 and q.v < v1 then
                 local pin = self:Acquire()
@@ -158,8 +157,7 @@ function A:Refresh()
     for id, list in pairs(Places()) do
         if out[id] or QM.Shown(id) then
             for _, p in ipairs(list) do
-                local l, r, t, b = Geo.Rect(p.m)
-                if l < u1 and r > u0 and t < v1 and b > v0 then
+                if Geo.Meets(p.m, u0, v0, u1, v1) then
                     local zones = out[id] and some or all
                     zones[p.m] = zones[p.m] or {}
                     zones[p.m][id] = true
@@ -201,17 +199,9 @@ local function Under(frames, u, v)
 end
 
 local function Describe(id, tip)
-    local line, c = ns.QuestPanel.Line(id)
+    local line, c = Log.Line(id)
     tip:SetText(line, c[1], c[2], c[3], 1, true)
-    if C_QuestLog.IsComplete and C_QuestLog.IsComplete(id) then
-        tip:AddLine(L.QUEST_DONE, 0.4, 1, 0.4)
-    else
-        for _, o in ipairs(C_QuestLog.GetQuestObjectives(id) or {}) do
-            if o.text and o.text ~= "" then
-                if o.finished then tip:AddLine(o.text, 0.5, 0.5, 0.5, true) else tip:AddLine(o.text, 1, 1, 1, true) end
-            end
-        end
-    end
+    if C_QuestLog.IsComplete(id) then tip:AddLine(L.QUEST_DONE, 0.4, 1, 0.4) else Log.AddObjectives(tip, id) end
 end
 
 -- the area under the mouse stands out and says whose it is, as on Blizzard's map
@@ -256,12 +246,12 @@ end
 
 function P:Tooltip(pin, tip)
     Describe(pin.questID, tip)
-    tip:AddLine(ns.Opt("gameTracks") ~= "off" and L.QUEST_HINT_TRACK or L.QUEST_HINT, 0.6, 0.6, 0.6, true)
+    ns.Hint(tip, ns.QuestMap.ClickHint(), true)
 end
 
 function P:OnClick(pin, button)
     if button == "LeftButton" and IsControlKeyDown() then
-        ns.Waypoints.Add(pin.mapID, pin.x, pin.y, C_QuestLog.GetTitleForQuestID(pin.questID), { navigate = true, temp = true })
+        ns.Waypoints.Go(pin.mapID, pin.x, pin.y, C_QuestLog.GetTitleForQuestID(pin.questID))
     elseif button == "LeftButton" then
         ns.QuestMap.Click(pin.questID)
     end
@@ -282,4 +272,3 @@ ns.On("SUPER_TRACKING_CHANGED", Update)
 ns.On("ZMAP_TRACKING", Update)   -- (what you track changed: QuestMap.lua)
 ns.On("ZMAP_QUESTS", function() P:Update() end)   -- (the log's order, and so its colours)
 ns.On("ZMAP_PANELS", function() A:Update() end)   -- (a quest's details opened or closed)
-ns.On("ZMAP_OPTION", function(key) if key == "trackedOnly" then Update() end end)

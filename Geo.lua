@@ -9,9 +9,11 @@ local W, H = 1002, 668   -- Azeroth's map art, in pixels: the canvas's size in w
 Geo.W, Geo.H = W, H
 
 local MAPS, TRANSFORM, TRAM = ns.MAPS, ns.WORLD_TRANSFORM, ns.TRAM
-local IsSecret = issecretvalue or function() return false end
+local IsSecret = ns.IsSecret
 local CONTINENTS = { 1415, 1414 }
 local ADT = 533 + 1 / 3  -- the world's terrain tiles, in yards
+
+local NONE = {}
 
 function Geo.Info(mapID) return MAPS[mapID] end
 
@@ -23,6 +25,12 @@ end
 function Geo.Instance(mapID)
     local d = MAPS[mapID]
     return d and d[3]
+end
+
+-- its exploration overlays: { { width, height, x, y (pixels of its art), { its areas' IDs }, files... }, ... }
+function Geo.Overlays(mapID)
+    local d = MAPS[mapID]
+    return d and d[7] or NONE
 end
 
 -- l, r, t, b: the map's rectangle on Azeroth's map
@@ -39,6 +47,14 @@ function Geo.Name(mapID)
     if info and info.name and info.name ~= "" then return info.name end
     local d = MAPS[mapID]
     return d and ns.Name(d[6]) or "?"
+end
+
+-- a place in words: "Elwynn Forest  42.0, 65.0"
+function Geo.Where(mapID, x, y) return ("%s  %s"):format(Geo.Name(mapID), ns.Coords(x, y)) end
+
+-- whether two places (a map, x, y) are the same one, but for what the game or a link rounds off
+function Geo.Same(m1, x1, y1, m2, x2, y2)
+    return m1 == m2 and math.abs(x1 - x2) < 0.0005 and math.abs(y1 - y2) < 0.0005
 end
 
 -- the zones and cities on the stitched map, in a fixed order
@@ -66,6 +82,18 @@ function Geo.ToZone(mapID, u, v)
     local l, r, t, b = Geo.Rect(mapID)
     if not l then return end
     return (u - l) / (r - l), (v - t) / (b - t)
+end
+
+-- whether a map's rectangle reaches into a part of the stitched map (u0 to u1, v0 to v1)
+function Geo.Meets(mapID, u0, v0, u1, v1)
+    local l, r, t, b = Geo.Rect(mapID)
+    return l ~= nil and l < u1 and r > u0 and t < v1 and b > v0
+end
+
+-- whether a point of a zone (x, y) is in the rectangle of one of its exploration overlays
+function Geo.InOverlay(overlay, x, y)
+    x, y = x * W - overlay[3], y * H - overlay[4]   -- (every zone's art has Azeroth's map's size)
+    return x >= 0 and x <= overlay[1] and y >= 0 and y <= overlay[2]
 end
 
 -- world yards (UnitPosition's x north, y west) on a continent -> (u, v)
@@ -108,7 +136,6 @@ Geo.PLACE = 40
 
 -- Of some points ({ mapID, x, y, ... }), those not closer than `yards` to one kept before them on the same continent
 -- (with `kind`, kind(point): only to one of the same kind). Points off the stitched map stay.
-local NONE = {}
 function Geo.Thin(points, yards, kind)
     local out, grid, r2 = {}, {}, yards * yards
     for _, p in ipairs(points) do
@@ -247,16 +274,28 @@ function Geo.UnitPosition(unit)
     local pos = C_Map.GetPlayerMapPosition(mapID, unit)
     if not pos then return end
     local x, y = pos.x, pos.y
-    if not x or IsSecret(x) or IsSecret(y) or (x == 0 and y == 0) then return end
+    if IsSecret(x, y) or not x or (x == 0 and y == 0) then return end
     local u, v = Geo.ToWorld(mapID, x, y)
     return u, v, mapID, x, y
+end
+
+-- where you are: mapID, x, y (that zone's coordinates)
+function Geo.Here()
+    local _, _, mapID, x, y = Geo.UnitPosition("player")
+    return mapID, x, y
 end
 
 -- The player in yards (for the arrow): x, y, instance
 function Geo.PlayerYards()
     local x, y, _, instance = UnitPosition("player")
-    if not x or IsSecret(x) or IsSecret(y) then return end
+    if IsSecret(x, y) or not x then return end
     return x, y, instance
+end
+
+-- how you face: from north, towards west (nil: the game does not say)
+function Geo.Facing()
+    local facing = GetPlayerFacing()
+    if not IsSecret(facing) then return facing end
 end
 
 -- On the Deeprun Tram: where you are on the line between its doors and its turn (Geo.FromTram); nothing elsewhere
