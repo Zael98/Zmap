@@ -75,6 +75,7 @@ Modules\Guild.lua
 Modules\GamePin.lua
 Modules\Arrow.lua
 Modules\Dialogs.lua
+Modules\Menu.lua
 Modules\Waypoints.lua
 Modules\PinSharing.lua
 Modules\TomTom.lua

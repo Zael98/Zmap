@@ -42,8 +42,7 @@ local function Create()
     frame.dist:SetPoint("TOP", frame, "BOTTOM", 0, -2)
     frame.dist:SetShadowOffset(1, -1)
     frame:SetScript("OnClick", function(self)
-        if not MenuUtil then return end
-        MenuUtil.CreateContextMenu(self, function(_, root)
+        ns.ContextMenu(self, function(_, root)
             root:CreateTitle(target and target.name or "Zmap")
             root:CreateButton(L.ARROW_CLEAR, function()
                 if ns.Waypoints.Active() then ns.Waypoints.Stop() else Arrow.Clear() end
