@@ -56,6 +56,8 @@ CHECKS = {
                      r"^in the corner: up true, submenu left true$",
                      r"^long: fewer rows than entries true, fits true, arrows false/true; wheel: last true, arrows true/false; back: first true$",
                      r"^listed at the end: ZmapFrame,ZmapMenu$", r"^errors 0$"]),
+    "gossip": (False, [r"^none: 0$", r"^shown: 1, on the spot true$", r"^tooltip: Banco de Ventormenta / Ir hasta aquí \(flecha\)$",
+                       r"^its layer off: 0; on: 1$", r"^click: arrow to Banco de Ventormenta$", r"^gone: 0$"]),
     "gamepin": (False, [r"^none: blizzard's 0, zmap's 0$", r"^list without any: Mis pines \| Aún no hay pines",
                         r"^put on blizzard's map: blizzard's 1, zmap's 0, on the spot true, Waypoint-MapPin-Untracked$",
                         r"^tooltip: Pin del mapa de Blizzard / .*42\.0, 62\.0 / Clic: seguirlo ",

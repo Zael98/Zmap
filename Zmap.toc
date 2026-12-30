@@ -82,6 +82,7 @@ Modules\Group.lua
 Modules\Guild.lua
 # pins, the arrow, the right-click menus
 Modules\GamePin.lua
+Modules\GossipPoi.lua
 Modules\Arrow.lua
 Modules\Dialogs.lua
 Modules\Menu.lua

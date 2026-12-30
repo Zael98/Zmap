@@ -135,6 +135,7 @@ local function World(p)
     local instance, pos = C_Map.GetWorldPosFromMapPos(p.m, CreateVector2D(p.x, p.y))   -- (a cave's map, say)
     if pos then return Geo.FromYards(instance, pos.x, pos.y) end
 end
+GP.World = World
 
 -- Zmap's pin in its place: with a name, and the game's is free for another
 local function ToZmap()
