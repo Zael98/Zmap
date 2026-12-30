@@ -147,8 +147,8 @@ end
 
 local function PinMenu(owner, id)
     local p = Pin(id)
-    if not (p and MenuUtil) then return end
-    MenuUtil.CreateContextMenu(owner, function(_, root)
+    if not p then return end
+    ns.ContextMenu(owner, function(_, root)
         root:CreateTitle(p.name)
         root:CreateButton(id == active and L.STOP_NAV or L.NAVIGATE, function()
             if id == active then WP.Stop() else WP.Navigate(id) end
@@ -198,8 +198,7 @@ end
 
 -- the list of pins (the window's Pins button)
 function WP.Menu(owner)
-    if not MenuUtil then return end
-    MenuUtil.CreateContextMenu(owner, function(_, root)
+    ns.ContextMenu(owner, function(_, root)
         root:CreateTitle(L.MY_PINS)
         local ids = {}
         for id in pairs(ns.db.pins) do ids[#ids + 1] = id end

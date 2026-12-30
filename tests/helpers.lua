@@ -89,6 +89,61 @@ function HOVER(pin)
     return text
 end
 
+-- the right-click menus (Modules/Menu.lua). STATE.menu: what the last one offers
+local open = ZNS.ContextMenu
+function ZNS.ContextMenu(...)
+    STATE.menu = open(...)
+    return STATE.menu
+end
+
+function MENU_TEXTS(node)
+    local out = {}
+    for _, item in ipairs((node or STATE.menu).items) do out[#out + 1] = item.text end
+    return table.concat(out, " | ")
+end
+
+-- the open menu's frame (1), or a submenu's (2, 3); nil when there is none
+function MENU(level)
+    if not (ZmapMenu and ZmapMenu:IsVisible()) then return end
+    if level == 1 then return ZmapMenu end
+    for _, f in ipairs(ZmapMenu.children) do if f.level == level and f:IsVisible() then return f end end
+end
+
+-- the row of an entry, by (part of) its text
+function MENU_ROW(level, text)
+    for _, row in ipairs(MENU(level) and MENU(level).rows or {}) do
+        if row.shown and row.text:GetText():find(text, 1, true) then return row end
+    end
+end
+
+-- pick an entry as a player does: the mouse rests on each entry on the way until its submenu opens, and clicks the
+-- last. PICK("Compartir", "Con mi hermandad")
+function PICK(...)
+    local n = select("#", ...)
+    for i = 1, n do
+        local row = MENU_ROW(i, (select(i, ...)))
+        assert(row, "menu has no entry '" .. select(i, ...) .. "'")
+        assert(row:IsEnabled(), "menu entry has no action")
+        if i == n then return row:Click() end
+        row.scripts.OnEnter(row)
+        FRAMES(6)
+    end
+end
+
+-- Escape, as the game does it: all that is open closes at once. Whether anything was open.
+-- (The game goes through the list with pairs, in no certain order: here from its end.)
+function ESCAPE()
+    local found = false
+    for i = #UISpecialFrames, 1, -1 do
+        local f = _G[UISpecialFrames[i]]
+        if f and f:IsShown() then
+            f:Hide()
+            found = true
+        end
+    end
+    return found
+end
+
 function LAST_PRINT() return STATE.printed[#STATE.printed] or "" end
 
 -- the prompt dialog: type and accept

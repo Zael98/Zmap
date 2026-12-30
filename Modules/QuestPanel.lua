@@ -822,8 +822,7 @@ end
 
 -- right-click on a quest of the list
 function QP.Menu(owner, id)
-    if not MenuUtil then return end
-    MenuUtil.CreateContextMenu(owner, function(_, root)
+    ns.ContextMenu(owner, function(_, root)
         root:CreateTitle(ns.QuestMap.Title(id))
         root:CreateButton(L.QUEST_GO, function() GoTo(id) end)
         if ns.QuestMap.TurnIn(id) then root:CreateButton(L.QUEST_GO_TURN_IN, function() ns.QuestMap.GoToTurnIn(id) end) end
@@ -832,15 +831,14 @@ function QP.Menu(owner, id)
         if GetQuestLink then root:CreateButton(L.QUEST_LINK, function() LinkQuest(id) end) end
         root:CreateButton(L.QUEST_WOWHEAD, function() CopyURL(QP.WowheadURL(id)) end)
         local share = root:CreateButton(G("SHARE_QUEST", "Share Quest"), function() QP.Share(id) end)
-        if not QP.CanShare(id) and share.SetEnabled then share:SetEnabled(false) end
+        if not QP.CanShare(id) then share:SetEnabled(false) end
         root:CreateButton(G("ABANDON_QUEST_ABBREV", "Abandon"), function() QP.Abandon(id) end)
     end)
 end
 
 -- right-click on a zone: all its quests tracked or untracked
 function QP.HeaderMenu(owner, title, quests)
-    if not MenuUtil then return end
-    MenuUtil.CreateContextMenu(owner, function(_, root)
+    ns.ContextMenu(owner, function(_, root)
         root:CreateTitle(title)
         root:CreateButton(L.QUEST_TRACK_ZONE, function() QP.WatchAll(quests, true) end)
         root:CreateButton(L.QUEST_UNTRACK_ZONE, function() QP.WatchAll(quests, false) end)

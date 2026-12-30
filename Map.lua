@@ -293,9 +293,8 @@ end
 --------------------------------------------------------------------------------------------------------------
 
 local function ContextMenu(u, v)
-    if not MenuUtil then return end
     local mapID, x, y = Geo.ZoneAt(u, v)
-    MenuUtil.CreateContextMenu(viewport, function(_, root)
+    ns.ContextMenu(viewport, function(_, root)
         if mapID then root:CreateTitle(("%s  %s"):format(Geo.Name(mapID), ns.Coords(x, y))) end
         if mapID then
             root:CreateButton(L.MENU_PIN_HERE, function() ns.Waypoints.AddAt(u, v, { ask = true }) end)
