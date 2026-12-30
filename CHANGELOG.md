@@ -1,5 +1,16 @@
 # Zmap
 
+## 1.7.15 — Zmap's own menus, fixes
+
+Contributed by DomDashSix (boktai1000 on GitHub). Thank you!
+
+- Fixed: after one of Zmap's right-click menus, target markers and Set Focus in a unit's menu could be blocked ("Zmap forbidden from using SetRaidTarget()"). Zmap's menus are its own now: Escape, a click elsewhere or closing the map closes them, and the mouse wheel scrolls a long list.
+- Fixed: the minimap quest marks could cause an error when the minimap rotates.
+- Fixed: "Only my class and professions" missed some of your professions.
+- Quest links in the chat use the game's current chat function, and a quest that needs a spell counts only spells you know.
+- The code is split into short files with one job each; nothing else changes in game.
+- Data from Questie bundle v12.23.0+v1.1.18.
+
 ## 1.7.14 — Forever's new places, Blizzard's quests and map pin, the layers split up
 
 Most of this release was contributed by DomDashSix (boktai1000 on GitHub). Thank you!
