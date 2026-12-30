@@ -1,5 +1,9 @@
 # Zmap
 
+## 1.7.16 — Guards' directions
+
+- **Guards' directions**: the place a guard shows you is on Zmap too, with its name, in the layer of Blizzard's map pin. A click sends Zmap's arrow there; right-click to keep a Zmap pin there instead.
+
 ## 1.7.15 — Zmap's own menus, fixes
 
 Contributed by DomDashSix (boktai1000 on GitHub). Thank you!
