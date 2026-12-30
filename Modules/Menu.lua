@@ -51,7 +51,7 @@ local function Row(f, i)
     local row = f.rows[i]
     if row then return row end
     row = CreateFrame("Button", nil, f)
-    row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    ns.Lights(row)
     row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     row.text:SetJustifyH("LEFT")
     row.text:SetWordWrap(false)
@@ -121,10 +121,7 @@ local function Level(i)
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
     f:EnableMouseWheel(true)
-    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    f:SetBackdropColor(0.05, 0.05, 0.06, 0.97)
-    f:SetBackdropBorderColor(0.62, 0.55, 0.38, 1)
+    ns.Dark(f, 0.97)
     f.level, f.rows = i, {}
     -- more entries than fit: the wheel goes through them, and small arrows say where the rest is
     for _, key in ipairs({ "up", "down" }) do

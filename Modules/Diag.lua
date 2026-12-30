@@ -11,10 +11,7 @@ local function Window()
     f:SetSize(640, 460)
     f:SetPoint("CENTER")
     f:SetFrameStrata("FULLSCREEN_DIALOG")
-    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    f:SetBackdropColor(0.06, 0.06, 0.07, 0.97)
-    f:SetBackdropBorderColor(0.62, 0.55, 0.38, 1)
+    ns.Dark(f, 0.97, 1, 0.06)
     f:EnableMouse(true)
     f:SetMovable(true)
     f:RegisterForDrag("LeftButton")
@@ -41,6 +38,14 @@ local function Window()
     return f
 end
 
+-- (what both of them say)
+local function Professions()
+    return ("herbalism %s, mining %s"):format(tostring(ns.GatherSkill("herb")), tostring(ns.GatherSkill("ore")))
+end
+local function NamesLearned()
+    return ns.Count(ns.db.npcNames and ns.db.npcNames[GetLocale()] or {}), ns.Count(ns.NPCS)
+end
+
 local function Report()
     local out = {}
     local function Line(label, fn)
@@ -50,14 +55,14 @@ local function Report()
     Line("Zmap", function() return (C_AddOns.GetAddOnMetadata("Zmap", "Version") or "?") .. ", data " .. (ns.DATA_BUILD or "?") end)
     Line("client", function() local v, b = GetBuildInfo() return v .. " (" .. b .. "), " .. GetLocale() end)
     Line("player", function()
-        local _, _, race = UnitRace("player")
         local _, class, classID = UnitClass("player")
-        return ("level %d, %s, race %s, class %s/%s"):format(UnitLevel("player"), UnitFactionGroup("player") or "?", tostring(race), class, tostring(classID))
+        return ("level %d, %s, race %s, class %s/%s"):format(ns.You.Level(), UnitFactionGroup("player") or "?", tostring(ns.You.Race()),
+            class, tostring(classID))
     end)
     Line("position", function()
-        local u, v, m, x, y = Geo.UnitPosition("player")
+        local m, x, y = Geo.Here()
         local wx, wy, inst = Geo.PlayerYards()
-        return u and ("%s %s; yards %s, %s, instance %s"):format(Geo.Name(m), ns.Coords(x, y), tostring(wx), tostring(wy), tostring(inst)) or "none (instance?)"
+        return m and ("%s %s; yards %s, %s, instance %s"):format(Geo.Name(m), ns.Coords(x, y), tostring(wx), tostring(wy), tostring(inst)) or "none (instance?)"
     end)
     Line("rect 1429 (client / data)", function()
         local l, r, t, b = C_Map.GetMapRectOnMap(1429, 947)
@@ -68,9 +73,9 @@ local function Report()
         return tostring(C_Map.GetMapArtLayerTextures(1429, 1)[1]) .. " / " .. tostring(ns.MAPS[1429][5][1])
     end)
     Line("explored here", function()
-        local _, _, m = Geo.UnitPosition("player")
+        local m = Geo.Here()
         local info = m and C_MapExplorationInfo.GetExploredMapTextures(m)
-        return info and (#info .. " of " .. #(ns.MAPS[m][7] or {})) or "nil"
+        return info and (#info .. " of " .. #Geo.Overlays(m)) or "nil"
     end)
     Line("exploration under the cursor", function()
         local u, v = ns.Map.CursorUV()
@@ -99,21 +104,15 @@ local function Report()
     end)
     Line("quests", function()
         return ("%d in log, %d givers marked, %d objective marks, %d quests in data"):format(#ns.QuestMap.InLog(),
-            #ns.QuestMap.Givers(), #ns.QuestMap.Objectives(), (function() local c = 0 for _ in pairs(ns.QUESTS or {}) do c = c + 1 end return c end)())
+            #ns.QuestMap.Givers(), #ns.QuestMap.Objectives(), ns.Count(ns.QUESTS))
     end)
-    Line("blizzard quest pins", function()
-        local c = 0
-        for _ in pairs(ns.BlizzardQuestPins or {}) do c = c + 1 end
-        return c
-    end)
+    Line("blizzard quest pins", function() return ns.Count(ns.BlizzardQuestPins) end)
     Line("blizzard quest areas", function()
         local placed, shaped = ns.CountAreas()
         return placed and ("%d of the %d quests it places have one"):format(shaped, placed) or "map closed, or no such frame"
     end)
     Line("npc names learned", function()
-        local learned, total = 0, 0
-        for _ in pairs(ns.NPCS or {}) do total = total + 1 end
-        for _ in pairs(ns.db.npcNames and ns.db.npcNames[GetLocale()] or {}) do learned = learned + 1 end
+        local learned, total = NamesLearned()
         local asked, answered, waiting, pass = ns.Npcs.AskStats()
         return ("%d of %d (pass %s, at %s; this session asked %d, answered %d, waiting %d)"):format(learned, total,
             tostring(pass), tostring(ns.db.npcAskAt), asked, answered, waiting)
@@ -123,9 +122,7 @@ local function Report()
         local line = data and data.lines and data.lines[1]
         return line and line.leftText or "nothing"
     end)
-    Line("professions", function()
-        return ("herbalism %s, mining %s"):format(tostring(ns.GatherSkill("herb")), tostring(ns.GatherSkill("ore")))
-    end)
+    Line("professions", Professions)
     Line("guild", function()
         local online = 0
         for i = 1, GetNumGuildMembers() do
@@ -173,7 +170,7 @@ local function Check()
         if not good then failed = failed + 1 end
         out[#out + 1] = ("%s %s: %s"):format(good and "OK  " or "FAIL", label, tostring(detail or ""))
     end
-    local _, _, m = Geo.UnitPosition("player")
+    local m = Geo.Here()
     Try("your position", function() return m ~= nil, m and Geo.Name(m) or "none (instance?)" end)
     Try("zone art", function()
         local tiles = m and ns.MAPS[m] and ns.MAPS[m][5]
@@ -206,9 +203,7 @@ local function Check()
         for cat, n in pairs(kinds) do parts[#parts + 1] = cat .. " " .. n end
         return true, #parts > 0 and table.concat(parts, ", ") or "none in this zone"
     end)
-    Try("professions read", function()
-        return true, ("herbalism %s, mining %s"):format(tostring(ns.GatherSkill("herb")), tostring(ns.GatherSkill("ore")))
-    end)
+    Try("professions read", function() return true, Professions() end)
     Try("item names (herbs, ore)", function()
         local name = C_Item.GetItemNameByID(2447)   -- Peacebloom
         if not name then C_Item.RequestLoadItemDataByID(2447) end
@@ -237,13 +232,11 @@ local function Check()
         return seen > 0, ("%d of %d placed"):format(seen, GetNumSubgroupMembers())
     end)
     Try("flight masters known", function()
-        local nodes = ns.Flights.Network()
-        local n = 0
-        for _ in pairs(nodes) do n = n + 1 end
+        local n = ns.Count((ns.Flights.Network()))
         return true, n > 0 and n or "none yet (they are learned when you open a flight master's map)"
     end)
     Try("route to your capital", function()
-        local capital = UnitFactionGroup("player") == "Horde" and 1454 or 1453
+        local capital = ns.You.Faction() == "H" and 1454 or 1453
         local u, v = Geo.ToWorld(capital, 0.5, 0.5)
         local saved = ns.Route.Current()
         local ok = ns.Route.To(u, v, Geo.Name(capital))
@@ -254,9 +247,8 @@ local function Check()
         return ok, r and (table.concat(legs, ", ") .. ", " .. ns.Duration(r.seconds)) or "none"
     end)
     Try("dungeon maps", function()
-        local n = 0
-        for _ in pairs(ns.DUNGEON_MAPS) do n = n + 1 end
-        local _, kind, _, _, _, _, _, inst = GetInstanceInfo()
+        local n = ns.Count(ns.DUNGEON_MAPS)
+        local inst = select(8, GetInstanceInfo())
         local here = IsInInstance() and (ns.Dungeon.Has(inst) and "this one has a map" or "no map for this one") or "outside"
         return n > 0, n .. " instances; " .. here
     end)
@@ -276,9 +268,7 @@ local function Check()
         return UnitClassification ~= nil, "nameplates, mouse over and target are watched"
     end)
     Try("NPC names in your language", function()
-        local learned, total = 0, 0
-        for _ in pairs(ns.NPCS) do total = total + 1 end
-        for _ in pairs(ns.db.npcNames and ns.db.npcNames[GetLocale()] or {}) do learned = learned + 1 end
+        local learned, total = NamesLearned()
         return learned > 0 or GetLocale() == "enUS", ("%d of %d"):format(learned, total)
     end)
     Try("taxi API", function() return C_TaxiMap.GetAllTaxiNodes ~= nil, "flight advice at flight masters" end)

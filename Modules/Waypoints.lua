@@ -49,6 +49,13 @@ function WP.AddAt(u, v, opts)
     return WP.Add(mapID, x, y, nil, opts)
 end
 
+-- the arrow to a place of a zone, or of the map (u, v): with a pin there, gone once reached
+function WP.Go(mapID, x, y, name) return WP.Add(mapID, x, y, name, { navigate = true, temp = true }) end
+function WP.GoAt(u, v, name)
+    local mapID, x, y = Geo.ZoneAt(u, v)
+    if mapID then return WP.Go(mapID, x, y, name) end
+end
+
 function WP.Remove(id)
     if id == active then WP.Stop() end
     if Pin(id) then ns.GamePin.Forget(Pin(id)) end
@@ -113,6 +120,8 @@ end
 -- On the map
 --------------------------------------------------------------------------------------------------------------
 
+local function ColorOf(p) return unpack(COLORS[p.color] or COLORS[1]) end
+
 function P:Refresh()
     self:ReleaseAll()
     for id, p in pairs(ns.db.pins) do
@@ -121,8 +130,7 @@ function P:Refresh()
             local pin = self:Acquire()
             pin.id = id
             pin.icon:SetAtlas(id == active and "Waypoint-MapPin-Tracked" or "Waypoint-MapPin-Untracked")
-            local c = COLORS[p.color or 1] or COLORS[1]
-            pin.icon:SetVertexColor(c[1], c[2], c[3])
+            pin.icon:SetVertexColor(ColorOf(p))
             self:Place(pin, u, v, id == active and 1.2 or 1)
         end
     end
@@ -132,12 +140,21 @@ end
 function P:Tooltip(pin, tip)
     local p = Pin(pin.id)
     if not p then return end
-    local c = COLORS[p.color or 1] or COLORS[1]
-    tip:SetText(p.name, c[1], c[2], c[3], 1, true)
+    local r, g, b = ColorOf(p)
+    tip:SetText(p.name, r, g, b, 1, true)
     if p.note then tip:AddLine(p.note, 1, 1, 1, true) end
-    tip:AddLine(("%s  %s"):format(Geo.Name(p.m), ns.Coords(p.x, p.y)), 1, 0.82, 0)
+    tip:AddLine(Geo.Where(p.m, p.x, p.y), 1, 0.82, 0)
     if p.by then tip:AddLine(L.SHARED_BY:format(p.by), 0.6, 0.8, 1) end
-    tip:AddLine(pin.id == active and L.PIN_HINT_ACTIVE or L.PIN_HINT, 0.6, 0.6, 0.6, true)
+    ns.Hint(tip, pin.id == active and L.PIN_HINT_ACTIVE or L.PIN_HINT, true)
+end
+
+local function Toggle(id)
+    if id == active then WP.Stop() else WP.Navigate(id) end
+end
+
+-- in a menu: go there, or stop going
+local function AddNavigate(menu, id)
+    menu:CreateButton(id == active and L.STOP_NAV or L.NAVIGATE, function() Toggle(id) end)
 end
 
 local function ColorName(i)
@@ -150,9 +167,7 @@ local function PinMenu(owner, id)
     if not p then return end
     ns.ContextMenu(owner, function(_, root)
         root:CreateTitle(p.name)
-        root:CreateButton(id == active and L.STOP_NAV or L.NAVIGATE, function()
-            if id == active then WP.Stop() else WP.Navigate(id) end
-        end)
+        AddNavigate(root, id)
         root:CreateButton(L.RENAME, function() WP.Rename(id) end)
         root:CreateButton(L.EDIT_NOTE, function() WP.EditNote(id) end)
         local colors = root:CreateButton(L.COLOR)
@@ -189,10 +204,8 @@ end
 function P:OnClick(pin, button)
     if button == "RightButton" then
         PinMenu(pin, pin.id)
-    elseif pin.id == active then
-        WP.Stop()
     else
-        WP.Navigate(pin.id)
+        Toggle(pin.id)
     end
 end
 
@@ -210,11 +223,9 @@ function WP.Menu(owner)
             local entry = root:CreateButton(label)
             entry:CreateButton(L.SHOW_ON_MAP, function()
                 local u, v = Geo.ToWorld(p.m, p.x, p.y)
-                ns.Map.GoTo(u, v, math.max(ns.Map.Zoom(), 6))
+                ns.Map.Show(u, v)
             end)
-            entry:CreateButton(id == active and L.STOP_NAV or L.NAVIGATE, function()
-                if id == active then WP.Stop() else WP.Navigate(id) end
-            end)
+            AddNavigate(entry, id)
             entry:CreateButton(L.DELETE, function() WP.Remove(id) end)
         end
         if #ids > 0 then
@@ -262,8 +273,7 @@ function WP.Command(msg)
             return
         end
     else
-        local _, _, m = Geo.UnitPosition("player")
-        mapID = m
+        mapID = Geo.Here()
     end
     if not mapID then
         ns.Print(L.NO_POSITION)
@@ -280,8 +290,7 @@ ns.commands.pins = function() ns.Map.Open(); WP.Menu(ns.Map.Frame().pinsButton) 
 ns.commands.pines = ns.commands.pins
 
 ns.On("PLAYER_LOGIN", function()
-    local tomtom = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("TomTom")
-    if not tomtom and not SlashCmdList.TOMTOM_WAY then
+    if not ns.HasAddon("TomTom") and not SlashCmdList.TOMTOM_WAY then
         SLASH_ZMAPWAYALT1 = "/way"
         SlashCmdList.ZMAPWAYALT = WP.Command
     end

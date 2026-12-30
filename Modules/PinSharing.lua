@@ -4,12 +4,6 @@ local _, ns = ...
 local L, Geo, WP = ns.L, ns.Geo, ns.Waypoints
 local Pin = WP.Pin
 
-local function InsertInChat(text)
-    local insert = ChatFrameUtil and ChatFrameUtil.InsertLink or ChatEdit_InsertLink
-    local open = ChatFrameUtil and ChatFrameUtil.OpenChat or ChatFrame_OpenChat
-    if not (insert and insert(text)) and open then open(text) end
-end
-
 -- the game's map link for a point (the one its "share location" makes: everyone can click it, with or without
 -- Zmap); nil where the game sets no waypoint. Your own waypoint is put back as it was.
 local function MapLink(mapID, x, y)
@@ -25,11 +19,11 @@ end
 function WP.LinkMapPoint(mapID, x, y)
     local link = MapLink(mapID, x, y)
     if link then
-        InsertInChat(link)
+        ns.InsertInChat(link)
         PlaySound(SOUNDKIT.UI_MAP_WAYPOINT_CHAT_SHARE)
         return
     end
-    InsertInChat(("%s (%s)"):format(Geo.Name(mapID), ns.Coords(x, y)))
+    ns.InsertInChat(("%s (%s)"):format(Geo.Name(mapID), ns.Coords(x, y)))
 end
 
 function WP.LinkAt(u, v)
@@ -48,7 +42,7 @@ function WP.OpenMapLink(link)
     if WorldMapFrame and WorldMapFrame:IsShown() and not InCombatLockdown() then HideUIPanel(WorldMapFrame) end
     local id
     for pid, p in pairs(ns.db.pins) do
-        if p.m == mapID and math.abs(p.x - x) < 0.0005 and math.abs(p.y - y) < 0.0005 then id = pid end
+        if Geo.Same(p.m, p.x, p.y, mapID, x, y) then id = pid end
     end
     id = id or WP.Add(mapID, x, y, nil, { temp = true, color = 2 })
     ns.Map.Open()
@@ -84,7 +78,7 @@ function WP.Share(id, channel, target)
         if said then PlaySound(SOUNDKIT.UI_MAP_WAYPOINT_CHAT_SHARE) end
     end
     local sent = channel ~= "BN_WHISPER" and (channel ~= "WHISPER" or target) and
-        ns.Comm.Send("W", channel, target, p.m, ("%.4f"):format(p.x), ("%.4f"):format(p.y), p.name or "", p.note or "")
+        ns.Comm.Send("W", channel, target, p.m, p.x, p.y, p.name, p.note)
     if said or sent then
         ns.Print(L.PIN_SHARED:format(p.name))
     else
@@ -97,10 +91,8 @@ end
 -- them; "Other..." asks for a name.
 local RECENT = 8
 
-local function Secret(v) return issecretvalue and v ~= nil and issecretvalue(v) end
-
 local function Clean(name)
-    if not name or Secret(name) then return end
+    if ns.IsSecret(name) or not name then return end
     name = tostring(name):gsub("%s", "")
     if name == "" or ns.IsMe(name) then return end
     return name
@@ -127,13 +119,13 @@ end
 -- "bn:BattleTag" for a Battle.net friend, by account id or else by the name the chat shows
 local function BNKey(accountID, name)
     if not (C_BattleNet and C_BattleNet.GetAccountInfoByID) then return end
-    if (not accountID or Secret(accountID)) and name and not Secret(name) and BNet_GetBNetIDAccount then
+    if (ns.IsSecret(accountID) or not accountID) and not ns.IsSecret(name) and name and BNet_GetBNetIDAccount then
         accountID = BNet_GetBNetIDAccount(name)
     end
-    if not accountID or Secret(accountID) then return end
+    if ns.IsSecret(accountID) or not accountID then return end
     local info = C_BattleNet.GetAccountInfoByID(accountID)
     local tag = info and info.battleTag
-    if tag and not Secret(tag) and tag ~= "" then return "bn:" .. tag end
+    if not ns.IsSecret(tag) and tag and tag ~= "" then return "bn:" .. tag end
 end
 
 ns.On("CHAT_MSG_WHISPER", function(_, sender) Remember(Clean(sender)) end)
@@ -147,7 +139,7 @@ local function GameTells()
     local U = ChatFrameUtil
     if not (U and U.GetNextTellTarget) then return out end
     local function Add(target, kind)
-        if not target or Secret(target) or Secret(kind) or target == "" then return end
+        if ns.IsSecret(target, kind) or not target or target == "" then return end
         if kind == "BN_WHISPER" then out[#out + 1] = BNKey(nil, target) or false
         else out[#out + 1] = Clean(target) or false end
     end
@@ -155,7 +147,7 @@ local function GameTells()
     local seen, target, kind = {}, nil, nil
     for _ = 1, 20 do
         local ok, t, k = pcall(U.GetNextTellTarget, target, kind)
-        if not ok or not t or t == "" or Secret(t) or Secret(k) then break end
+        if not ok or ns.IsSecret(t, k) or not t or t == "" then break end
         local key = tostring(k) .. ":" .. t:upper()
         if seen[key] then break end
         seen[key] = true
@@ -169,7 +161,7 @@ end
 local function TargetName()
     if not (UnitExists("target") and UnitIsPlayer("target")) or UnitIsUnit("target", "player") then return end
     local name, realm = UnitName("target")
-    if not name or Secret(name) or Secret(realm) then return end
+    if ns.IsSecret(name, realm) or not name then return end
     return Clean((realm and realm ~= "") and (name .. "-" .. realm) or name)
 end
 
@@ -183,7 +175,7 @@ local function BNHere(info)
 end
 local function BNLabel(info, tag)
     local name = info and info.accountName
-    if not name or Secret(name) or name == "" then name = tag:gsub("#%d+$", "") end
+    if ns.IsSecret(name) or not name or name == "" then name = tag:gsub("#%d+$", "") end
     return name .. " |cff82c5ff(Battle.net)|r"
 end
 
@@ -214,7 +206,7 @@ function WP.WhisperNames()
         for i = 1, (BNGetNumFriends()) or 0 do
             local info = C_BattleNet.GetFriendAccountInfo(i)
             local tag = info and info.battleTag
-            if tag and not Secret(tag) and BNHere(info) then Add("bn:" .. tag) end
+            if not ns.IsSecret(tag) and tag and BNHere(info) then Add("bn:" .. tag) end
         end
     end
     if C_FriendList and C_FriendList.GetNumFriends and C_FriendList.GetFriendInfoByIndex then

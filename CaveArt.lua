@@ -42,7 +42,6 @@ function Art.SetCaveFloor(first, id)
     floorOf[first] = id
     Art.Update()
 end
-function Art.FocusedCave() return focused end
 
 -- the cave a map point (u, v) lies in (its first floor), and its rectangle
 function Art.CaveAt(u, v)

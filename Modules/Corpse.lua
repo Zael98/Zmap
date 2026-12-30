@@ -6,13 +6,12 @@ local L, Geo = ns.L, ns.Geo
 
 local P = ns.Pins.New("corpse", { level = 85, size = 22 })
 local corpse   -- u, v, instance
-local IsSecret = issecretvalue or function() return false end
 
 -- where the game has the corpse on a map: u, v, instance
 local function On(mapID)
     local pos = C_DeathInfo.GetCorpseMapPosition(mapID)
     local x, y = pos and pos.x, pos and pos.y
-    if not x or IsSecret(x) or IsSecret(y) or (x == 0 and y == 0) then return end
+    if ns.IsSecret(x, y) or not x or (x == 0 and y == 0) then return end
     local u, v = Geo.ToWorld(mapID, x, y)
     return u and { u = u, v = v, instance = Geo.Instance(mapID) }
 end
@@ -21,7 +20,7 @@ end
 -- may be in another zone than the graveyard)
 local function Find()
     if not (C_DeathInfo and C_DeathInfo.GetCorpseMapPosition) or not UnitIsGhost("player") then return end
-    local _, _, here = Geo.UnitPosition("player")
+    local here = Geo.Here()
     local found = here and On(here)
     if found then return found end
     for _, land in ipairs(Geo.Lands()) do

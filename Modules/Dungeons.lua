@@ -100,6 +100,9 @@ function P:Refresh()
     end
 end
 
+-- its page of DungeonJournal, if there is one
+local function JournalPage(e) return ns.Dungeon.JournalPageFor(e.inst, e.dungeon or e.name, e.floor) end
+
 function P:Tooltip(pin, tip)
     local e = pin.entry
     tip:SetText(e.name, 1, 1, 1)
@@ -108,21 +111,21 @@ function P:Tooltip(pin, tip)
     if e.description and e.description ~= "" then tip:AddLine(e.description, 1, 0.82, 0, true) end
     local floors = e.inst and not e.floor and ns.Dungeon.Floors(e.inst)
     if floors then tip:AddLine(L.DUNGEON_PARTS:format(table.concat(floors, ", ")), 0.85, 0.85, 0.85, true) end
-    if e.inst and ns.Dungeon.Has(e.inst) then tip:AddLine(L.DUNGEON_MAP_HINT, 0.6, 0.6, 0.6) end
-    if ns.Dungeon.JournalPageFor(e.inst, e.dungeon or e.name, e.floor) then tip:AddLine(L.JOURNAL_HINT, 0.6, 0.6, 0.6) end
-    tip:AddLine(L.CTRL_NAVIGATE, 0.6, 0.6, 0.6)
+    if e.inst and ns.Dungeon.Has(e.inst) then ns.Hint(tip, L.DUNGEON_MAP_HINT) end
+    if JournalPage(e) then ns.Hint(tip, L.JOURNAL_HINT) end
+    ns.Hint(tip, L.CTRL_NAVIGATE)
 end
 
 function P:OnClick(pin, button)
-    if button == "LeftButton" and IsShiftKeyDown() then
-        local e = pin.entry
-        local page = ns.Dungeon.JournalPageFor(e.inst, e.dungeon or e.name, e.floor)
+    if button ~= "LeftButton" then return end
+    local e = pin.entry
+    if IsShiftKeyDown() then
+        local page = JournalPage(e)
         if page then ns.Journal.Open(page) end
-    elseif button == "LeftButton" and IsControlKeyDown() then
-        local mapID, x, y = Geo.ZoneAt(pin.entry.u, pin.entry.v)
-        if mapID then ns.Waypoints.Add(mapID, x, y, pin.entry.name, { navigate = true, temp = true }) end
-    elseif button == "LeftButton" and pin.entry.inst then
-        ns.Dungeon.Open(pin.entry.inst, pin.entry.dungeon or pin.entry.name, pin.entry.floor)
+    elseif IsControlKeyDown() then
+        ns.Waypoints.GoAt(e.u, e.v, e.name)
+    elseif e.inst then
+        ns.Dungeon.Open(e.inst, e.dungeon or e.name, e.floor)
     end
 end
 

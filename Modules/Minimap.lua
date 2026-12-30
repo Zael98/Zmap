@@ -50,15 +50,26 @@ local function Place(px, py, wx, wy, scale, facing, radius, square)
     return east, north, inside
 end
 
--- what the pins were drawn for; while it holds (and for a second at most) they stay as they are
-local drawn = {}
+-- What the pins were drawn for: while it holds (and for a second at most) they stay as they are. IsNew: whether
+-- anything of it has changed (then it is what they are drawn for now)
+local drawn, drawnFor = {}, 0
 local REDRAW = 1
+local function IsNew(...)
+    local new = false
+    for i = 1, select("#", ...) do
+        local value = select(i, ...)
+        if drawn[i] ~= value then drawn[i], new = value, true end
+    end
+    return new
+end
+
+local WHITE, GOLD = { 1, 1, 1 }, { 1, 0.82, 0 }
 -- the view being drawn (set by Update for Show)
 local px, py, instance, scale, facing, radius, square, reach, count
 
 -- a pin at a world point (u, v), on the minimap if it is there; at its edge too with edge (the destination). A
 -- mark keeps its yards (wx, wy) once worked out.
-local function Show(u, v, atlas, texture, r, g, b, size, edge, mark)
+local function Show(u, v, atlas, size, color, mark, edge)
     if count >= MAX then return end
     local wx, wy
     if mark then
@@ -77,9 +88,9 @@ local function Show(u, v, atlas, texture, r, g, b, size, edge, mark)
     end
     count = count + 1
     local pin = Pin()
-    if atlas then pin.icon:SetAtlas(atlas) else pin.icon:SetTexture(texture) end
-    pin.icon:SetVertexColor(r or 1, g or 1, b or 1)
-    pin:SetSize(size or 12, size or 12)
+    pin.icon:SetAtlas(atlas)
+    pin.icon:SetVertexColor(color[1], color[2], color[3])
+    pin:SetSize(size, size)
     pin:SetPoint("CENTER", frame, "CENTER", x, y)
 end
 
@@ -98,27 +109,25 @@ local function Goal(elapsed)
 end
 
 local function Update(elapsed)
+    elapsed = elapsed or REDRAW
     local pins = ns.db and ns.Opt("minimapPins")   -- (without them the quest you are led to is still marked)
-    if not ns.db or not (pins or ns.Opt("gameTracks") ~= "off") or not Minimap:IsVisible() then
-        if #used > 0 then Clear() end
-        drawn.instance = nil
-        return
+    local on = ns.db and (pins or ns.Opt("gameTracks") ~= "off") and Minimap:IsVisible()
+    if on then
+        px, py, instance = Geo.PlayerYards()
+        on = px and Geo.Instance(Geo.Here()) == instance
     end
-    local pu, pv, pm
-    px, py, instance = Geo.PlayerYards()
-    pu, pv, pm = Geo.UnitPosition("player")
-    if not px or not pm or Geo.Instance(pm) ~= instance then
-        if #used > 0 then Clear() end
-        drawn.instance = nil
+    if not on then
+        Clear()
+        wipe(drawn)
         return
     end
     local zoom = Minimap:GetZoom() or 0
     local indoors = IsIndoors and IsIndoors() and true or false
     local width = Minimap:GetWidth()
-    facing = GetCVar and GetCVar("rotateMinimap") == "1" and GetPlayerFacing() or nil
+    facing = GetCVar and GetCVar("rotateMinimap") == "1" and Geo.Facing() or nil
     square = GetMinimapShape and GetMinimapShape() == "SQUARE"
     local target = pins and ns.Arrow.Target()
-    local tracked = Goal(elapsed or REDRAW)
+    local tracked = Goal(elapsed)
     local fromData = ns.Opt("dataMarks") ~= "off"
     local quests = pins and ns.Opt("minimapQuests") and (ns.Opt("available") or fromData)
     local givers, objectives, version
@@ -126,15 +135,9 @@ local function Update(elapsed)
         givers, version = ns.QuestMap.In("givers", instance)
         objectives = ns.QuestMap.In("objectives", instance)
     end
-    drawn.age = (drawn.age or 0) + (elapsed or REDRAW)
-    if drawn.age < REDRAW and drawn.instance == instance and drawn.x == px and drawn.y == py and drawn.zoom == zoom
-        and drawn.indoors == indoors and drawn.width == width and drawn.facing == facing and drawn.square == square
-        and drawn.target == target and drawn.tracked == tracked and drawn.version == version then
-        return
-    end
-    drawn.age, drawn.instance, drawn.x, drawn.y, drawn.zoom, drawn.indoors = 0, instance, px, py, zoom, indoors
-    drawn.width, drawn.facing, drawn.square, drawn.target, drawn.version = width, facing, square, target, version
-    drawn.tracked = tracked
+    drawnFor = drawnFor + elapsed
+    if not IsNew(instance, px, py, zoom, indoors, width, facing, square, target, tracked, version) and drawnFor < REDRAW then return end
+    drawnFor = 0
 
     Clear()
     local yards = (indoors and INDOOR or OUTDOOR)[zoom] or OUTDOOR[0]
@@ -143,28 +146,29 @@ local function Update(elapsed)
     count = 0
 
     if target and target.instance == instance then
-        Show(target.u, target.v, "Waypoint-MapPin-Tracked", nil, 1, 1, 1, 16, true)
+        Show(target.u, target.v, "Waypoint-MapPin-Tracked", 16, WHITE, nil, true)
     end
     if tracked and Geo.Instance(tracked.m) == instance then
-        Show(tracked.u, tracked.v, tracked.turnIn and "QuestTurnin" or "UI-QuestPoi-QuestNumber-SuperTracked", nil, 1, 1, 1, 16, true)
+        Show(tracked.u, tracked.v, tracked.turnIn and "QuestTurnin" or "UI-QuestPoi-QuestNumber-SuperTracked", 16, WHITE, nil, true)
     end
     for _, p in pairs(pins and ns.db.pins or {}) do
         local u, v = Geo.ToWorld(p.m, p.x, p.y)
-        if u and Geo.Instance(p.m) == instance then Show(u, v, "Waypoint-MapPin-Untracked", nil, 1, 0.82, 0, 14) end
+        if u and Geo.Instance(p.m) == instance then Show(u, v, "Waypoint-MapPin-Untracked", 14, GOLD) end
     end
     if quests and ns.Opt("available") then
         local trivial = ns.Opt("trivial")
         for _, mark in ipairs(givers) do
-            if not mark.trivial or trivial then Show(mark.u, mark.v, "QuestNormal", nil, 1, 1, 1, 14, nil, mark) end
+            if not mark.trivial or trivial then Show(mark.u, mark.v, "QuestNormal", 14, WHITE, mark) end
         end
     end
     if quests and fromData then
         for _, mark in ipairs(objectives) do
-            if not ns.QuestMap.Drawn(mark) then   -- (as on the map)
-            elseif mark.turnIn then
-                Show(mark.u, mark.v, "QuestTurnin", nil, 1, 1, 1, 14, nil, mark)
-            else
-                Show(mark.u, mark.v, "WhiteCircle-RaidBlips", nil, mark.color[1], mark.color[2], mark.color[3], 8, nil, mark)
+            if ns.QuestMap.Drawn(mark) then   -- (as on the map)
+                if mark.turnIn then
+                    Show(mark.u, mark.v, "QuestTurnin", 14, WHITE, mark)
+                else
+                    Show(mark.u, mark.v, "WhiteCircle-RaidBlips", 8, mark.color, mark)
+                end
             end
         end
     end
@@ -175,14 +179,8 @@ ns.On("PLAYER_LOGIN", function()
     frame = CreateFrame("Frame", "ZmapMinimapPins", Minimap)
     frame:SetAllPoints(Minimap)
     frame:SetFrameLevel(Minimap:GetFrameLevel() + 5)
-    local wait = 0
-    frame:SetScript("OnUpdate", ns.Guard(function(_, elapsed)
-        wait = wait - elapsed
-        if wait <= 0 then
-            wait = 0.1
-            Update(0.1)
-        end
-    end))
+    local Look = ns.Every(0.1, function() Update(0.1) end)
+    frame:SetScript("OnUpdate", ns.Guard(function(_, elapsed) Look(elapsed) end))
 end)
 
 MM.Update = Update

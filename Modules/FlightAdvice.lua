@@ -16,17 +16,14 @@ local function Heading()
     end
     local px, py, instance = Geo.PlayerYards()
     if not px then return end
-    local best, bd
-    for _, mark in ipairs(ns.QuestMap.Objectives()) do
-        if mark.turnIn then
-            local x, y = Geo.ToYards(instance, mark.u, mark.v)
-            if x then
-                local d = (x - px) ^ 2 + (y - py) ^ 2
-                if not bd or d < bd then best, bd = { name = ns.QuestMap.Title(mark.quest), instance = instance, x = x, y = y }, d end
-            end
-        end
-    end
-    return best
+    local mark = ns.Least(ns.QuestMap.Objectives(), function(m)
+        local x, y
+        if m.turnIn then x, y = Geo.ToYards(instance, m.u, m.v) end
+        return x and (x - px) ^ 2 + (y - py) ^ 2
+    end)
+    if not mark then return end
+    local x, y = Geo.ToYards(instance, mark.u, mark.v)
+    return { name = ns.QuestMap.Title(mark.quest), instance = instance, x = x, y = y }
 end
 
 -- From this flight master to where you are heading: the best flight { slot, node, seconds (flight + ride) }
@@ -68,10 +65,7 @@ local function ShowAdvice()
         advisor = CreateFrame("Frame", "ZmapFlightAdvice", UIParent, "BackdropTemplate")
         advisor:SetSize(340, 50)
         advisor:SetFrameStrata("DIALOG")
-        advisor:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        advisor:SetBackdropColor(0.05, 0.05, 0.06, 0.95)
-        advisor:SetBackdropBorderColor(0.62, 0.55, 0.38, 1)
+        ns.Dark(advisor, 0.95)
         advisor.text = advisor:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         advisor.text:SetPoint("LEFT", 10, 0)
         advisor.text:SetPoint("RIGHT", -96, 0)

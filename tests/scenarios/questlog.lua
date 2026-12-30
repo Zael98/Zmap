@@ -13,7 +13,7 @@ C_QuestLog.GetMaxNumQuestsCanAccept = function() return 3 end
 C_QuestLog.GetQuestTagInfo = function(id) if id == 102 then return { tagName = "Élite", tagID = 1 } end end
 local linked
 function GetQuestLink(id) return "|Hquest:" .. id .. "|h[" .. id .. "]|h" end
-function ChatEdit_InsertLink(link) linked = link return true end
+function ChatFrameUtil.InsertLink(link) linked = link return true end
 local tipItem
 function GameTooltip:SetQuestLogItem(kind, index, id) tipItem = kind .. " " .. index .. " " .. id end
 EVENT("QUEST_LOG_UPDATE")

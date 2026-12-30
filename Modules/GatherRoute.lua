@@ -100,25 +100,18 @@ end
 
 -- the bar at the map's top: what the route is, the stop you are led to, a lap's time; its close button stops it
 local function Bar()
-    local frame = ns.Map.Frame()
-    if not frame then return end
+    if not ns.Map.Frame() then return end
     if not bar then
-        bar = CreateFrame("Frame", nil, frame.viewport, "BackdropTemplate")
+        bar = ns.MapPanel(0.92)
+        bar:SetBackdropBorderColor(COLOR[1], COLOR[2], COLOR[3], 0.8)
         bar:SetPoint("TOP", 0, -6)
         bar:SetHeight(26)
-        bar:SetFrameLevel(frame.viewport:GetFrameLevel() + 200)
-        bar:EnableMouse(true)
-        bar:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-        bar:SetBackdropColor(0.05, 0.05, 0.06, 0.92)
-        bar:SetBackdropBorderColor(COLOR[1], COLOR[2], COLOR[3], 0.8)
         bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         bar.text:SetPoint("LEFT", 10, 0)
-        local close = CreateFrame("Button", nil, bar, "UIPanelCloseButton")
-        close:SetSize(22, 22)
-        close:SetPoint("RIGHT", -2, 0)
-        close:SetScript("OnClick", function() GR.Stop() end)
-        bar.close = close
+        bar.close = ns.CloseButton(bar, function() GR.Stop() end)
+        bar.close:SetSize(22, 22)
+        bar.close:ClearAllPoints()
+        bar.close:SetPoint("RIGHT", -2, 0)
     end
     if not route then
         bar:Hide()
@@ -139,7 +132,7 @@ end
 function GR.Stop()
     if not route then return end
     route = nil
-    if ns.Map.Frame() then lines:Clear() end
+    lines:Clear()
     Bar()
     local t = ns.Arrow.Target()
     if t and t.gather then ns.Arrow.Clear() end
@@ -155,9 +148,8 @@ function GR.Start(mapID, keys, label)
     end
     ns.Route.Clear()
     local u, v = Geo.UnitPosition("player")
-    local ride = (UnitLevel("player") or 1) >= 40 and 11 or 7
     route = { mapID = mapID, instance = Geo.Instance(mapID), stops = Tour(stops, u, v), at = 1, label = label or L.GATHER_ALL }
-    route.lap = Length(route.stops) / ride + #stops * GATHER
+    route.lap = Length(route.stops) / ns.You.Speed() + #stops * GATHER
     ns.Print(L.GATHER_ROUTE:format(#stops, Geo.Name(mapID), ns.Duration(route.lap)))
     Draw()
     Guide()

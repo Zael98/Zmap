@@ -58,8 +58,7 @@ function P:Refresh()
     local u0, v0, u1, v1 = ns.Pins.ViewBox()
     local count, seen = 0, {}
     for _, mapID in ipairs(Geo.Zones()) do
-        local l, r, t, b = Geo.Rect(mapID)
-        if l and l < u1 and r > u0 and t < v1 and b > v0 then
+        if Geo.Meets(mapID, u0, v0, u1, v1) then
             for name, handler in pairs(h.plugins) do
                 if count >= MAX then return end
                 if type(handler) == "table" and handler.GetNodes2 and PluginOn(h, name) then
@@ -112,5 +111,3 @@ ns.On("PLAYER_LOGIN", function()
         if type(h[method]) == "function" then hooksecurefunc(h, method, function() P:Update() end) end
     end
 end)
-
-ns.HandyNotesLayer = P

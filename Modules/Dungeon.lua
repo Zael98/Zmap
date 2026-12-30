@@ -12,13 +12,13 @@ ns.Dungeon = D
 D.pins = { boss = {} }   -- the pins on the picture, by layer: { x, y } each (0..1 of it), placed again as it is resized
 D.layers = {}            -- { Start = called as a map opens (what it returns runs every frame), Stop = as it closes }
 
-local ART_W, ART_H, TILE = 1002, 668, 256
+local W, H = ns.Geo.W, ns.Geo.H   -- (a dungeon's pictures have every map's size)
 local MINIMAP = 512   -- a minimap tile's side
 local LIST_W = 190
 local view, art, title, back, list
 local tiles, overlayTex, floorButtons, bossPins, bossRows = {}, {}, {}, D.pins.boss, {}
 local cuts = {}       -- the floor shown's tiles: { x, y, w, h (on its picture), left, right, top, bottom (of the tile) }
-local pictureW, pictureH = ART_W, ART_H
+local pictureW, pictureH = W, H
 local current   -- { inst, floor, name, chosen (when you picked its floor yourself) }
 
 local function Data(inst) return ns.DUNGEON_MAPS and ns.DUNGEON_MAPS[inst] end
@@ -78,19 +78,17 @@ local function Layout()
     art:ClearAllPoints()
     art:SetPoint("CENTER", -listW / 2, -14)
     art:SetSize(pictureW * s, pictureH * s)
-    for i, c in ipairs(cuts) do
-        local tex = tiles[i]
-        tex:SetSize(c[3] * s, c[4] * s)
-        tex:SetTexCoord(c[5], c[6], c[7], c[8])
+    local function Fit(tex, x, y, w, h)
+        tex:SetSize(w * s, h * s)
         tex:ClearAllPoints()
-        tex:SetPoint("TOPLEFT", art, "TOPLEFT", c[1] * s, -c[2] * s)
+        tex:SetPoint("TOPLEFT", art, "TOPLEFT", x * s, -y * s)
+    end
+    for i, c in ipairs(cuts) do
+        Fit(tiles[i], c[1], c[2], c[3], c[4])
+        tiles[i]:SetTexCoord(c[5], c[6], c[7], c[8])
     end
     for _, tex in ipairs(overlayTex) do
-        if tex:IsShown() then
-            tex:SetSize(tex.w * s, tex.h * s)
-            tex:ClearAllPoints()
-            tex:SetPoint("TOPLEFT", art, "TOPLEFT", tex.x * s, -tex.y * s)
-        end
+        if tex:IsShown() then Fit(tex, tex.x, tex.y, tex.w, tex.h) end
     end
     for _, pins in pairs(D.pins) do
         for _, pin in ipairs(pins) do
@@ -102,33 +100,21 @@ end
 local function BackOnRightClick(_, button) if button == "RightButton" then D.Close() end end
 D.BackOnRightClick = BackOnRightClick
 
-local function FileSize(px)
-    local s = 16
-    while s < px do s = s * 2 end
-    return s
-end
-
 -- a floor's overlays (a battleground's map is drawn whole), tiled as Blizzard's map tiles them
 local function ShowOverlays(overlays)
     for _, tex in ipairs(overlayTex) do tex:Hide() end
     local n = 0
-    for _, o in ipairs(overlays or {}) do
-        local ow, oh, x, y = o[1], o[2], o[3], o[4]
-        local cols, rows = math.ceil(ow / TILE), math.ceil(oh / TILE)
-        for j = 1, rows do
-            local ph = j < rows and TILE or (oh - TILE * (rows - 1))
-            for k = 1, cols do
-                local pw = k < cols and TILE or (ow - TILE * (cols - 1))
-                local fileID = o[4 + (j - 1) * cols + k]
-                if fileID then
-                    n = n + 1
-                    local tex = overlayTex[n] or art:CreateTexture(nil, "ARTWORK", nil, 1)
-                    overlayTex[n] = tex
-                    tex:SetTexture(fileID, nil, nil, "TRILINEAR")
-                    tex:SetTexCoord(0, pw / (k < cols and TILE or FileSize(pw)), 0, ph / (j < rows and TILE or FileSize(ph)))
-                    tex.x, tex.y, tex.w, tex.h = x + TILE * (k - 1), y + TILE * (j - 1), pw, ph
-                    tex:Show()
-                end
+    for _, o in ipairs(overlays or {}) do   -- { width, height, x, y, files... }
+        for i, p in ipairs(ns.Art.Cut(o[1], o[2], true)) do
+            local fileID = o[4 + i]
+            if fileID then
+                n = n + 1
+                local tex = overlayTex[n] or art:CreateTexture(nil, "ARTWORK", nil, 1)
+                overlayTex[n] = tex
+                tex:SetTexture(fileID, nil, nil, "TRILINEAR")
+                tex:SetTexCoord(p[5], p[6], p[7], p[8])
+                tex.x, tex.y, tex.w, tex.h = o[3] + p[1], o[4] + p[2], p[3], p[4]
+                tex:Show()
             end
         end
     end
@@ -154,17 +140,12 @@ end
 -- where a floor's tiles go on its picture and what of each shows: Blizzard's 4 x 3 (1002 x 668 of them), or the
 -- part of the game's minimap tiles its crop says (top, left, bottom, right, in those tiles)
 local function Cut(floor)
-    wipe(cuts)
     local crop = floor.crop
     if not crop then
-        pictureW, pictureH = ART_W, ART_H
-        for i = 1, #floor[1] do
-            local row, col = math.floor((i - 1) / 4), (i - 1) % 4
-            local w, h = math.min(TILE, ART_W - col * TILE), math.min(TILE, ART_H - row * TILE)
-            cuts[i] = { col * TILE, row * TILE, w, h, 0, w / TILE, 0, h / TILE }
-        end
+        cuts, pictureW, pictureH = ns.Art.Cut(W, H), W, H
         return
     end
+    cuts = {}
     local top, left, bottom, right = crop[1], crop[2], crop[3], crop[4]
     local row0, col0 = math.floor(top), math.floor(left)
     local cols = math.ceil(right) - col0
@@ -201,9 +182,7 @@ local function ShowFloor(index)
                 pin.icon = pin:CreateTexture(nil, "ARTWORK")
                 pin.icon:SetAllPoints()
                 pin.icon:SetAtlas("DungeonSkull")
-                pin.label = pin:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-                pin.label:SetPoint("TOP", pin, "BOTTOM", 0, -1)
-                pin.label:SetShadowOffset(1, -1)
+                pin.label = ns.Pins.Label(pin, "GameFontNormalSmall")
                 pin:SetScript("OnMouseUp", BackOnRightClick)
                 bossPins[n] = pin
             end
@@ -283,7 +262,7 @@ local function FillList()
             row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
             row.text:SetAllPoints()
             row.text:SetJustifyH("LEFT")
-            row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+            ns.Lights(row)
             row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
             bossRows[i] = row
         end
@@ -317,7 +296,7 @@ function D.Open(inst, name, floorIndex)
             end
             local label = ns.Name(floor[2])
             b:SetText(label ~= "" and label or tostring(i))
-            b:SetWidth(math.min(170, (b:GetFontString() and b:GetFontString():GetStringWidth() or 60) + 24))
+            ns.FitButton(b, 170)
             b:ClearAllPoints()
             b:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", x, 6)
             x = x + b:GetWidth() + 4

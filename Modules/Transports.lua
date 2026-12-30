@@ -5,7 +5,10 @@
 local _, ns = ...
 local L, Geo = ns.L, ns.Geo
 
-local P = ns.Pins.New("transports", { land = true, level = 35, size = 20, minZoom = 1.3 })
+-- the options that say which are shown (their icons, and their lines: Sailings.lua)
+ns.TRANSPORT_OPTIONS = { "boats", "zeppelins", "airships", "tram", "portals", "racePortal", "alliance", "horde", "neutral" }
+
+local P = ns.Pins.New("transports", { land = true, level = 35, size = 20, minZoom = 1.3, options = ns.TRANSPORT_OPTIONS })
 
 local ICONS = { boat = "Interface\\Icons\\INV_AllianceShipMount", zeppelin = "Interface\\Icons\\INV_HordeZeppelinMount",
     airship = "Interface\\Icons\\INV_AllianceShipMount", tram = "Interface\\Icons\\Trade_Engineering",
@@ -21,21 +24,16 @@ local PORTALS = {
     { "A", from = { 1438, 55.9, 89.7 }, to = { 1457, 30.4, 41.5 }, both = true,
         names = { "Rut'theran Village - Darnassus", "Aldea Rut'theran - Darnassus", "Aldea Rut'theran - Darnassus", "Rut'theran - Darnassus", "Rut'theran - Darnassus", "Vila de Rut'theran - Darnassus", nil, "Деревня Рут'теран - Дарнасс", "루테란 마을 - 다르나서스", "鲁瑟兰村 - 达纳苏斯", "魯瑟蘭村 - 達納蘇斯" } },
     -- the High Order Skyborne's, from Dalaran; there is none back
-    { "A", from = { 1416, 12.04, 56.21 }, to = { 1453, 49.1, 87 }, race = ns.HIGH_ORDER, icon = "Interface\\Icons\\Spell_Arcane_PortalStormWind",
+    { "A", from = { 1416, 12.04, 56.21 }, to = { 1453, 49.1, 87 }, race = ns.You.HIGH_ORDER, icon = "Interface\\Icons\\Spell_Arcane_PortalStormWind",
         names = { "Dalaran - Stormwind City", "Dalaran - Ciudad de Ventormenta", "Dalaran - Ciudad de Ventormenta", "Dalaran - Stormwind", "Dalaran - Hurlevent", "Dalaran - Ventobravo", nil, "Даларан - Штормград", "달라란 - 스톰윈드", "达拉然 - 暴风城", "達拉然 - 暴風城" } },
 }
-
-local function Mine(faction)
-    local f = UnitFactionGroup("player")
-    return faction == "N" or (faction == "A" and f == "Alliance") or (faction == "H" and f == "Horde")
-end
 
 -- one of these is on the map
 local function Wanted(kind, faction)
     return ns.Opt(OPTIONS[kind]) and ns.Opt(SIDES[faction])
 end
 
-local function OfRace(p) return not p.race or p.race == select(3, UnitRace("player")) end
+local function OfRace(p) return not p.race or p.race == ns.You.Race() end
 
 -- the portals `wanted` says yes to: { { name, both, from, to, data }, ... }, each end { instance, yards north, yards west }
 local function Portals(wanted)
@@ -53,7 +51,7 @@ local function Portals(wanted)
 end
 
 -- those you can take
-function ns.Portals() return Portals(function(p) return Mine(p[1]) and OfRace(p) end) end
+function ns.Portals() return Portals(function(p) return ns.You.Side(p[1]) and OfRace(p) end) end
 
 -- those on the map
 local function PortalWanted(p) return Wanted("portal", p[1]) and (not p.race or ns.Opt("racePortal")) end
@@ -99,29 +97,15 @@ function P:Tooltip(pin, tip)
     tip:SetText(pin.route, 1, 1, 1)
     tip:AddLine(pin.oneWay and L.PORTAL_ONE_WAY or L[KINDS[pin.kind]], 0.7, 0.7, 0.7)
     -- (the other faction's in orange: you can board it, but it is not meant for you; in red what you can never take)
-    if Mine(pin.faction) then
-        tip:AddLine(L["OPT_" .. SIDES[pin.faction]:upper()], 0.7, 0.7, 0.7)
-    else
-        tip:AddLine(L["OPT_" .. SIDES[pin.faction]:upper()], 1, 0.6, 0.2)
-    end
+    local side = L["OPT_" .. SIDES[pin.faction]:upper()]
+    if ns.You.Side(pin.faction) then tip:AddLine(side, 0.7, 0.7, 0.7) else tip:AddLine(side, 1, 0.6, 0.2) end
     if pin.portal and pin.portal.race then
         local able = OfRace(pin.portal)
         tip:AddLine(L.ONLY_HIGH_ORDER, able and 0.7 or 1, able and 0.7 or 0.3, able and 0.7 or 0.25)
     end
-    tip:AddLine(L.CTRL_NAVIGATE, 0.6, 0.6, 0.6)
+    ns.Hint(tip, L.CTRL_NAVIGATE)
 end
 
 function P:OnClick(pin, button)
-    if button ~= "LeftButton" or not IsControlKeyDown() then return end
-    local mapID, x, y = Geo.ZoneAt(pin.u, pin.v)
-    if mapID then ns.Waypoints.Add(mapID, x, y, pin.route, { navigate = true, temp = true }) end
+    if button == "LeftButton" and IsControlKeyDown() then ns.Waypoints.GoAt(pin.u, pin.v, pin.route) end
 end
-
-local IS_OURS = { racePortal = true }
-for _, option in pairs(OPTIONS) do IS_OURS[option] = true end
-for _, option in pairs(SIDES) do IS_OURS[option] = true end
-ns.On("ZMAP_OPTION", function(key)
-    if not IS_OURS[key] then return end
-    P:Update()
-    ns.Sailings.Update()
-end)

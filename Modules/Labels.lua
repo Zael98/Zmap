@@ -1,6 +1,6 @@
 -- Zone names on the map, with their level range coloured by how it compares to yours.
 local _, ns = ...
-local L, Geo = ns.L, ns.Geo
+local Geo = ns.Geo
 
 -- Levels: the client's (C_Map.GetMapLevels) when it has them, else the original game's ranges
 -- (warcraft.wiki.gg "Zones by level (original)"), and for Forever's own zones the levels of the quests and creatures
@@ -29,8 +29,7 @@ end
 
 -- a level's colour against yours, as the game's (DifficultyUtil): grey (too low) green yellow orange red
 function ns.LevelColor(level)
-    local mine = UnitLevel("player") or 1
-    local d = level - mine
+    local d = level - ns.You.Level()
     if d >= 5 then return 1, 0.1, 0.1 end
     if d >= 3 then return 1, 0.5, 0.25 end
     if d >= -4 then return 1, 0.82, 0 end
@@ -45,7 +44,8 @@ function ns.LevelText(lo, hi)
     return ("|cff%02x%02x%02x%s|r"):format(r * 255, g * 255, b * 255, text)
 end
 
-local P = ns.Pins.New("labels", { level = 5, size = 4, option = "labels", minZoom = 1.5, maxZoom = 14, mouse = false })
+local P = ns.Pins.New("labels", { level = 5, size = 4, option = "labels", options = { "levels" }, minZoom = 1.5, maxZoom = 14,
+    zoomRefresh = true, mouse = false })
 
 function P:OnCreate(pin)
     pin.title = pin:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -72,13 +72,12 @@ function P:Refresh()
             local lo, hi = ns.ZoneLevels(id)
             pin.levels:SetText(showLevels and lo and ns.LevelText(lo, hi) or "")
             -- a little larger as you zoom in, fainter once the zone's own lettering takes over
-            pin.title:SetAlpha(1 - ns.Art.Smooth(8, 14, z))
-            pin.levels:SetAlpha(1 - ns.Art.Smooth(8, 14, z))
+            local alpha = 1 - ns.Art.Smooth(8, 14, z)
+            pin.title:SetAlpha(alpha)
+            pin.levels:SetAlpha(alpha)
             self:Place(pin, u, v, kind == "city" and 0.9 or (0.9 + 0.25 * ns.Art.Smooth(2, 6, z)))
         end
     end
 end
-P.zoomRefresh = true
 
 ns.On("PLAYER_LEVEL_UP", function() P:Update() end)
-ns.On("ZMAP_OPTION", function(key) if key == "levels" then P:Update() end end)

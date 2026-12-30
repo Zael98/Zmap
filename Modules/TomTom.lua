@@ -38,9 +38,7 @@ end
 
 function API:WaypointExists(m, x, y, desc)
     for uid in pairs(self.waypoints) do
-        if uid[1] == m and math.abs(uid[2] - x) < 0.0005 and math.abs(uid[3] - y) < 0.0005 and (not desc or uid.title == desc) then
-            return true
-        end
+        if Geo.Same(uid[1], uid[2], uid[3], m, x, y) and (not desc or uid.title == desc) then return true end
     end
     return false
 end
