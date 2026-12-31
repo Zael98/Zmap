@@ -125,6 +125,7 @@ Modules\QuestDetails.lua
 Modules\QuestPanel.lua
 # rares, townsfolk
 Modules\Rares.lua
+Modules\Hardcore.lua
 Modules\RareLoot.lua
 Modules\FolkTypes.lua
 Modules\Townsfolk.lua

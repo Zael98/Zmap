@@ -10,6 +10,7 @@ ns.MinimapPins = MM
 local OUTDOOR = { [0] = 466 + 2 / 3, 400, 333 + 1 / 3, 266 + 2 / 3, 200, 133 + 1 / 3 }
 local INDOOR = { [0] = 300, 240, 180, 120, 80, 50 }
 local MAX = 60
+local MAX_DANGERS = 40   -- (Hardcore.lua's)
 
 local frame, pool, used = nil, {}, {}
 
@@ -111,7 +112,8 @@ end
 local function Update(elapsed)
     elapsed = elapsed or REDRAW
     local pins = ns.db and ns.Opt("minimapPins")   -- (without them the quest you are led to is still marked)
-    local on = ns.db and (pins or ns.Opt("gameTracks") ~= "off") and Minimap:IsVisible()
+    local dangers = ns.db and ns.Hardcore.On("hcMinimap")   -- (Hardcore.lua: only in Hardcore)
+    local on = ns.db and (pins or dangers or ns.Opt("gameTracks") ~= "off") and Minimap:IsVisible()
     if on then
         px, py, instance = Geo.PlayerYards()
         on = px and Geo.Instance(Geo.Here()) == instance
@@ -136,7 +138,9 @@ local function Update(elapsed)
         objectives = ns.QuestMap.In("objectives", instance)
     end
     drawnFor = drawnFor + elapsed
-    if not IsNew(instance, px, py, zoom, indoors, width, facing, square, target, tracked, version) and drawnFor < REDRAW then return end
+    local hardcore = dangers and ns.Hardcore.Version()
+    if not IsNew(instance, px, py, zoom, indoors, width, facing, square, target, tracked, version, hardcore)
+        and drawnFor < REDRAW then return end
     drawnFor = 0
 
     Clear()
@@ -150,6 +154,12 @@ local function Update(elapsed)
     end
     if tracked and Geo.Instance(tracked.m) == instance then
         Show(tracked.u, tracked.v, tracked.turnIn and "QuestTurnin" or "UI-QuestPoi-QuestNumber-SuperTracked", 16, WHITE, nil, true)
+    end
+    if dangers then   -- (before the quests, what can kill you, but leaving room for your pins and quests)
+        for _, d in ipairs(ns.Hardcore.Around(instance, px, py, yards)) do
+            if count >= MAX_DANGERS then break end
+            Show(d.u, d.v, "WhiteCircle-RaidBlips", d.tier == "high" and 7 or 10, ns.Hardcore.Color(d.tier), d)
+        end
     end
     for _, p in pairs(pins and ns.db.pins or {}) do
         local u, v = Geo.ToWorld(p.m, p.x, p.y)

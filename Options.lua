@@ -27,6 +27,12 @@ Group("LAYER_GROUP_MAP", {
     { "caves", "OPT_CAVES", I .. "Trade_Mining" },
     { "harmonize", "OPT_HARMONIZE", I .. "INV_Misc_Map_01" },
 })
+-- (only in Hardcore: Hardcore.lua)
+Group("LAYER_GROUP_HARDCORE", {
+    { "hcDanger", "OPT_HC_DANGER", "Interface\\TargetingFrame\\UI-TargetingFrame-Skull", hardcore = true, tip = "OPT_HC_DANGER_TIP" },
+    { "hcAlert", "OPT_HC_ALERT", I .. "Ability_Warrior_BattleShout", hardcore = true, tip = "OPT_HC_ALERT_TIP" },
+    { "hcMinimap", "OPT_HC_MINIMAP", I .. "INV_Misc_Spyglass_02", hardcore = true, tip = "OPT_HC_MINIMAP_TIP" },
+})
 Group("LAYER_GROUP_PINS", {
     { "gamePin", "OPT_GAME_PIN", "Waypoint-MapPin-Untracked", atlas = true, tip = "OPT_GAME_PIN_TIP" },
     { "pins", "OPT_PINS", "Waypoint-MapPin-Untracked", atlas = true, tip = "OPT_PINS_TIP" },
@@ -88,6 +94,7 @@ ns.UNEXPLORED = UNEXPLORED
 
 -- herbs and ore are only offered to whom has Herbalism or Mining (and HandyNotes' layer to whom has HandyNotes)
 local function Offered(layer)
+    if layer.hardcore then return ns.Hardcore.Active() end
     if layer.addon then return ns.HasAddon(layer.addon) end
     if layer.content then return #ns.QUEST_CONTENT > 0 end
     return not layer.needs or ns.GatherSkill(layer.needs) ~= nil

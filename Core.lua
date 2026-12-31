@@ -119,6 +119,7 @@ ns.DEFAULTS = {
     fadeAlpha = 0.55,
     -- layers, as the panel groups them (Options.lua)
     labels = true, levels = true, dungeons = true, caves = true, harmonize = false,
+    hcDanger = true, hcAlert = true, hcMinimap = true,   -- (only in Hardcore)
     gamePin = true, pins = true, minimapPins = true, handynotes = true,   -- (gamePin: Blizzard's own map pin; pins: Zmap's)
     flights = true, boats = true, zeppelins = true, airships = true, tram = true, portals = true,
     available = true, trivial = false, repeatable = false,
