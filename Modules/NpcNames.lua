@@ -89,9 +89,12 @@ end
 
 local function SeeTarget()
     if not UnitExists("target") or UnitIsPlayer("target") then return end
+    if UnitIsMinion("target") or UnitIsBattlePetCompanion("target") then return end   -- (a player's, not an NPC)
     local id = ns.NpcID(UnitGUID("target"))
     if not id or NPCS[id] or IsInInstance() then return end
-    local ok, near = pcall(CheckInteractDistance, "target", 4)   -- (out of combat only)
+    -- in combat the game blocks this for whom you can't attack, and pcall doesn't stop that: not asked then
+    if InCombatLockdown() and not UnitCanAttack("player", "target") then return end
+    local ok, near = pcall(CheckInteractDistance, "target", 4)
     if not (ok and near) then return end
     local name = UnitName("target")
     if IsSecret(name) or not name then return end

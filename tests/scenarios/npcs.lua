@@ -63,6 +63,23 @@ OUT("seen searchable: " .. First("vigia torvo"))
 STATE.units.target = { id = 999002, name = "Lejano", near = false }
 EVENT("PLAYER_TARGET_CHANGED")
 OUT("far away not remembered: " .. tostring(not (ZNS.db.seen and ZNS.db.seen[999002])))
+-- a player's totem, pet or companion is not remembered, nor sent to the guild
+local before = #STATE.sent
+STATE.units.target = { id = 999006, name = "Tótem Piel de Piedra", near = true, minion = true }
+EVENT("PLAYER_TARGET_CHANGED")
+STATE.units.target = { id = 999007, name = "Conejo marrón", near = true, companion = true }
+EVENT("PLAYER_TARGET_CHANGED")
+OUT(("a player's: totem remembered %s, companion remembered %s, sent %d"):format(tostring(ZNS.db.seen[999006] ~= nil),
+    tostring(ZNS.db.seen[999007] ~= nil), #STATE.sent - before))
+-- in combat: the distance to whom you can't attack is not asked (the game would block it), an enemy's still is
+STATE.combat = true
+STATE.units.target = { id = 999004, name = "Vecino", near = true }
+EVENT("PLAYER_TARGET_CHANGED")
+STATE.units.target = { id = 999005, name = "Bandido", near = true, enemy = true }
+EVENT("PLAYER_TARGET_CHANGED")
+STATE.combat = false
+OUT(("in combat: blocked %s, friend remembered %s, enemy remembered %s"):format(tostring(STATE.blocked),
+    tostring(ZNS.db.seen[999004] ~= nil), tostring(ZNS.db.seen[999005] ~= nil)))
 EVENT("CHAT_MSG_ADDON", "Zmap", "S	999003	1436	0.5000	0.4000	Guardia Kerr	", "GUILD", "Lyra-Realm")
 OUT("from guild: " .. First("guardia kerr"))
 OUT("errors " .. #STATE.errors)

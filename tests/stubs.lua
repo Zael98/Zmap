@@ -401,7 +401,13 @@ function C_Timer.NewTicker(d, fn)
     table.insert(STATE.timers, t)
     return t
 end
-function CheckInteractDistance(unit) return STATE.units[unit] ~= nil and STATE.units[unit].near == true end
+function UnitIsMinion(unit) return STATE.units[unit] ~= nil and STATE.units[unit].minion == true end
+function UnitIsBattlePetCompanion(unit) return STATE.units[unit] ~= nil and STATE.units[unit].companion == true end
+function UnitCanAttack(_, unit) return STATE.units[unit] ~= nil and STATE.units[unit].enemy == true end
+function CheckInteractDistance(unit)   -- refused to addons in combat, but for whom you can attack, as in the game
+    if STATE.combat and not UnitCanAttack("player", unit) then STATE.blocked = "CheckInteractDistance" return end
+    return STATE.units[unit] ~= nil and STATE.units[unit].near == true
+end
 -- move the clock: due timers run (tickers again and again)
 function ADVANCE(seconds)
     local target = STATE.time + seconds
