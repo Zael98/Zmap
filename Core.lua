@@ -125,6 +125,7 @@ ns.DEFAULTS = {
     quests = true, gameAreas = false, gameTracks = "off", dataMarks = "areas", dataGaps = false, trackedOnly = false,
     townsfolk = true, folkMine = true, rares = true, rareAlert = true, group = true, guild = true,
     herbs = false, ore = false, fishPools = true,
+    plants = true, songflowers = true, nightDragons = true, whipperRoots = true, windblossoms = true,   -- (Felwood's)
     -- sharing (only with Zmap users of your guild or group)
     shareGuild = true,        -- your position on their map
     shareFinds = true,        -- herbs, ore and townsfolk you find
