@@ -236,7 +236,7 @@ local function Watch()
 end
 
 --------------------------------------------------------------------------------------------------------------
--- /zmap hardcore [on | off | auto]
+-- /zmap hardcore [on | off | auto | ask]
 --------------------------------------------------------------------------------------------------------------
 
 -- the mode for this character: "auto" (the realm's), true (on) or false (off); says which it is now
@@ -255,7 +255,9 @@ end
 local WORDS = { on = true, si = true, yes = true, off = false, no = false }
 ns.commands.hardcore = function(rest)
     local word = ns.Fold(rest or "")
-    if word == "auto" then
+    if word == "ask" or word == "elegir" then
+        H.Ask()
+    elseif word == "auto" then
         H.Set("auto")
     elseif WORDS[word] ~= nil then
         H.Set(WORDS[word])
@@ -266,41 +268,129 @@ ns.commands.hardcore = function(rest)
 end
 
 --------------------------------------------------------------------------------------------------------------
--- A new character is asked once, in a window in the middle of the screen: auto, always on or off
+-- A new character is asked once, in a window in the middle of the screen: three cards, Hardcore (always on), Normal
+-- (off) and Auto (the realm's), each over a piece of a map of the game (Burning Steppes, Elwynn Forest, Azeroth)
 --------------------------------------------------------------------------------------------------------------
+
+local GOLD = { 1, 0.82, 0 }
+local CARD_W, CARD_H, GAP = 176, 220, 12
+local CARDS = {
+    { mode = true, name = "HC_ASK_ON", tip = "HC_ASK_ON_TIP", map = 1428, tint = { 1, 0.55, 0.45 },
+      icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01" },
+    { mode = false, name = "HC_ASK_OFF", tip = "HC_ASK_OFF_TIP", map = 1429, tint = { 0.8, 1, 0.8 },
+      icon = "Interface\\Icons\\INV_Misc_Map_01" },
+    { mode = "auto", name = "HC_ASK_AUTO", tip = "HC_ASK_AUTO_TIP", map = 947, tint = { 0.75, 0.85, 1 },
+      icon = "Interface\\Icons\\Trade_Engineering" },
+}
+local WHITE = "Interface\\Buttons\\WHITE8X8"
+
+-- a card's picture: 2 x 2 tiles from the top middle of a map's art (rows 1-2, columns 2-3 of its 4 x 3), on a
+-- square as tall as the card, its sides cut off
+local function Picture(card, mapID, tint)
+    local tiles = ns.MAPS and ns.MAPS[mapID] and ns.MAPS[mapID][5]
+    if not tiles then return end
+    local half, cut = CARD_H / 2, (CARD_H - CARD_W) / 2
+    for i, index in ipairs({ 2, 3, 6, 7 }) do
+        local t = card:CreateTexture(nil, "BACKGROUND")
+        local right, bottom = i % 2 == 0, i > 2
+        t:SetTexture(tiles[index])
+        t:SetSize(half - cut, half)
+        t:SetPoint("TOPLEFT", right and half - cut or 0, bottom and -half or 0)
+        local c = cut / half
+        if right then t:SetTexCoord(0, 1 - c, 0, 1) else t:SetTexCoord(c, 1, 0, 1) end
+        t:SetVertexColor(tint[1], tint[2], tint[3])
+    end
+end
+
+local function Card(parent, i, c)
+    local card = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    card:SetSize(CARD_W, CARD_H)
+    card:SetPoint("TOPLEFT", 16 + (i - 1) * (CARD_W + GAP), -90)
+    Picture(card, c.map, c.tint)
+    local shade = card:CreateTexture(nil, "BORDER")   -- (darker at the bottom, under the words)
+    shade:SetTexture(WHITE)
+    shade:SetPoint("BOTTOMLEFT")
+    shade:SetPoint("BOTTOMRIGHT")
+    shade:SetHeight(96)
+    shade:SetGradient("VERTICAL", CreateColor(0, 0, 0, 0.92), CreateColor(0, 0, 0, 0))
+    card.dim = card:CreateTexture(nil, "BORDER", nil, 1)
+    card.dim:SetTexture(WHITE)
+    card.dim:SetAllPoints()
+    card.dim:SetVertexColor(0, 0, 0, 0.3)
+    card:SetBackdrop({ edgeFile = WHITE, edgeSize = 2 })
+    card:SetBackdropBorderColor(0.35, 0.33, 0.28, 1)
+    -- the icon in the middle, alone (at about its own 64 px on screen: sharp)
+    card.icon = card:CreateTexture(nil, "ARTWORK")
+    card.icon:SetTexture(c.icon)
+    card.icon:SetSize(54, 54)
+    card.icon:SetPoint("CENTER", 0, 8)
+    card.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)   -- (without the icon's own frame)
+    card.name = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    card.name:SetPoint("BOTTOM", 0, 40)
+    card.tip = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    card.tip:SetPoint("TOP", card.name, "BOTTOM", 0, -4)
+    card.tip:SetWidth(CARD_W - 16)
+    card.tip:SetJustifyH("CENTER")
+    card.mode, card.c = c.mode, c
+    card:SetScript("OnEnter", function()
+        card:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 1)
+        card.dim:SetVertexColor(0, 0, 0, 0)
+    end)
+    card:SetScript("OnLeave", function()
+        card:SetBackdropBorderColor(0.35, 0.33, 0.28, 1)
+        card.dim:SetVertexColor(0, 0, 0, 0.3)
+    end)
+    card:SetScript("OnClick", function()
+        parent:Hide()
+        PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+        H.Set(card.mode)
+    end)
+    return card
+end
 
 local ask
 function H.Ask()
     if not ask then
         ask = CreateFrame("Frame", "ZmapHardcoreAsk", UIParent, "BackdropTemplate")
-        ask:SetSize(420, 212)
-        ask:SetPoint("CENTER", 0, 80)
+        ask:SetSize(32 + 3 * CARD_W + 2 * GAP, 90 + CARD_H + 40)
+        ask:SetPoint("CENTER", 0, 60)
         ask:SetFrameStrata("FULLSCREEN_DIALOG")
         ns.Dark(ask, 0.97, 1, 0.07)
         ask:EnableMouse(true)
+        ask:SetMovable(true)
+        ask:RegisterForDrag("LeftButton")
+        ask:SetScript("OnDragStart", ask.StartMoving)
+        ask:SetScript("OnDragStop", ask.StopMovingOrSizing)
+        local logo = ask:CreateTexture(nil, "ARTWORK")
+        logo:SetTexture(ns.MEDIA .. "Icon")
+        logo:SetSize(26, 26)
+        logo:SetPoint("TOPLEFT", 14, -10)
         ask.title = ask:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
         ask.title:SetPoint("TOP", 0, -16)
+        local close = CreateFrame("Button", nil, ask, "UIPanelCloseButton")   -- (asked again at the next login)
+        close:SetPoint("TOPRIGHT", -4, -4)
+        local line = ask:CreateTexture(nil, "ARTWORK")
+        line:SetTexture(WHITE)
+        line:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 0.35)
+        line:SetHeight(1)
+        line:SetPoint("TOPLEFT", 14, -42)
+        line:SetPoint("TOPRIGHT", -14, -42)
         ask.text = ask:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        ask.text:SetPoint("TOP", 0, -46)
-        ask.text:SetWidth(380)
+        ask.text:SetPoint("TOP", 0, -52)
+        ask.text:SetWidth(3 * CARD_W + 2 * GAP)
         ask.text:SetJustifyH("CENTER")
-        ask.buttons = {}
-        local choices = { { "HC_ASK_AUTO", "auto" }, { "HC_ASK_ON", true }, { "HC_ASK_OFF", false } }
-        for i, c in ipairs(choices) do
-            local b = CreateFrame("Button", nil, ask, "UIPanelButtonTemplate")
-            b:SetSize(124, 24)
-            b:SetPoint("BOTTOM", (i - 2) * 132, 16)
-            b.label, b.mode = c[1], c[2]
-            b:SetScript("OnClick", function()
-                ask:Hide()
-                H.Set(b.mode)
-            end)
-            ask.buttons[i] = b
-        end
+        ask.later = ask:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        ask.later:SetPoint("BOTTOM", 0, 15)
+        ask.cards = {}
+        for i, c in ipairs(CARDS) do ask.cards[i] = Card(ask, i, c) end
     end
     ask.title:SetText(L.HC_ASK_TITLE)
     ask.text:SetText(L.HC_ASK_TEXT)
-    for _, b in ipairs(ask.buttons) do b:SetText(L[b.label]) end
+    ask.later:SetText(L.HC_ASK_LATER)
+    for _, card in ipairs(ask.cards) do
+        card.name:SetText(L[card.c.name])
+        card.tip:SetText(L[card.c.tip])
+    end
     ask:Show()
     return ask
 end

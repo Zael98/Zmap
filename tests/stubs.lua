@@ -768,3 +768,5 @@ function UpdateAddOnMemoryUsage() end
 function GetAddOnMemoryUsage() return collectgarbage("count") end
 function UnitClassification(u) return STATE.units[u] and STATE.units[u].class or "normal" end
 function UnitIsDead(u) return STATE.units[u] and STATE.units[u].dead or false end
+
+function CreateColor(r, g, b, a) return { r = r, g = g, b = b, a = a } end
