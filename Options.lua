@@ -84,10 +84,16 @@ Group("LAYER_GROUP_PEOPLE", {
     { "group", "OPT_GROUP", I .. "INV_Misc_GroupNeedMore" },
     { "guild", "OPT_GUILD", I .. "INV_Misc_Tournaments_Banner_Human" },
 })
+local function PlantsOn() return ns.Opt("plants") end
 Group("LAYER_GROUP_GATHER", {
     { "herbs", "OPT_HERBS", I .. "INV_Misc_Herb_01", needs = "herb", nodes = "herb" },
     { "ore", "OPT_ORE", I .. "INV_Ore_Copper_01", needs = "ore", nodes = "ore" },
     { "fishPools", "OPT_FISH_POOLS", I .. "Trade_Fishing", needs = "fish" },
+    { "plants", "OPT_PLANTS", ns.ItemIcon(ns.PLANT_SALVE, "herb"), tip = "OPT_PLANTS_TIP" },
+    { "songflowers", "OPT_SONGFLOWERS", I .. "Spell_Holy_MindVision", under = PlantsOn },
+    { "nightDragons", "OPT_NIGHT_DRAGONS", ns.ItemIcon(11952, "herb"), under = PlantsOn },
+    { "whipperRoots", "OPT_WHIPPER_ROOTS", ns.ItemIcon(11951, "herb"), under = PlantsOn },
+    { "windblossoms", "OPT_WINDBLOSSOMS", ns.ItemIcon(11950, "herb"), under = PlantsOn },
 })
 local UNEXPLORED = { "show", "dim", "hide", "mark" }
 ns.UNEXPLORED = UNEXPLORED

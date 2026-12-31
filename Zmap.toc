@@ -44,8 +44,9 @@ Data\Flights.lua
 Data\Places.lua
 Data\DungeonMaps.lua
 Data\Caves.lua
-# kept by hand: the entrances those tables lack
+# kept by hand: the entrances those tables lack, Felwood's plants
 Data\Entrances.lua
+Data\Plants.lua
 # from tools/build_npcs.py (Warcraft DB and Questie's database)
 Data\Npcs.lua
 Data\NpcNames.lua
@@ -101,11 +102,12 @@ Modules\Sailings.lua
 # the game's quests
 Modules\QuestLog.lua
 Modules\Quests.lua
-# herbs, ore, fishing pools
+# herbs, ore, fishing pools, Felwood's plants
 Modules\GatherNodes.lua
 Modules\GatherFinds.lua
 Modules\Gather.lua
 Modules\GatherRoute.lua
+Modules\Plants.lua
 # NPCs
 Modules\Npcs.lua
 Modules\NpcNames.lua
