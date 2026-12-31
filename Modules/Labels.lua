@@ -47,11 +47,20 @@ end
 local P = ns.Pins.New("labels", { level = 5, size = 4, option = "labels", options = { "levels" }, minZoom = 1.5, maxZoom = 14,
     zoomRefresh = true, mouse = false })
 
+-- A thin dark edge round a text: a shadow alone is lost on light ground (Dun Morogh's snow). It is set on the text itself,
+-- in the font it has, as interface addons may take the edge off the game's own outlined fonts.
+local function Outline(text)
+    local font, height = text:GetFont()
+    if font then text:SetFont(font, height, "OUTLINE") end
+end
+
 function P:OnCreate(pin)
     pin.title = pin:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    Outline(pin.title)
     pin.title:SetPoint("CENTER", 0, 4)
     pin.title:SetShadowOffset(1, -1)
     pin.levels = pin:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    Outline(pin.levels)
     pin.levels:SetPoint("TOP", pin.title, "BOTTOM", 0, -1)
     pin.levels:SetShadowOffset(1, -1)
 end
@@ -68,7 +77,7 @@ function P:Refresh()
             local pin = self:Acquire()
             local u, v = Geo.ToWorld(id, spot[1], spot[2])
             pin.title:SetText(Geo.Name(id))
-            pin.title:SetTextColor(1, 0.86, 0.52)
+            pin.title:SetTextColor(1, 0.93, 0.76)   -- (as the names on Blizzard's map)
             local lo, hi = ns.ZoneLevels(id)
             pin.levels:SetText(showLevels and lo and ns.LevelText(lo, hi) or "")
             -- a little larger as you zoom in, fainter once the zone's own lettering takes over

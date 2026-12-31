@@ -19,7 +19,7 @@ OUT_DIR = TESTS / "out"
 CHECKS = {
     "load": (True, [r"^files ok$", r"^errors 0$", r"^opened true", r"^zone at start: 1429$",
                     r"^first open: zoom (9|1\d)\.\d, on the player true$",
-                    r"^labels \d\d+$", r"^unexplored dimmed [1-9]\d*$", r"^after wheel: zoom up true, point held true$",
+                    r"^labels \d\d+$", r"^labels with a dark edge: true$", r"^unexplored dimmed [1-9]\d*$", r"^after wheel: zoom up true, point held true$",
                     r"^after drag: moved true, following false$", r"^double click: zoom up true$",
                     r"^zoomed out and dragged away: map fills the window true, zoom 1\.00$",
                     r"^closed: saved view true$", r"^reopen on player: zone 1429$", r"^zone zoom kept: true, browsing elsewhere not taken: true$"]),

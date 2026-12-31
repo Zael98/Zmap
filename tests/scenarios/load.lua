@@ -13,6 +13,14 @@ OUT("opened", tostring(ZmapFrame:IsVisible()))
 local _, _, m = ZNS.Geo.UnitPosition("player")
 OUT("zone at start: " .. tostring(m))
 OUT("labels " .. #PINS("labels"))
+local edged = true
+for _, pin in ipairs(PINS("labels")) do
+    for text, font in pairs({ [pin.title] = "GameFontNormal", [pin.levels] = "GameFontNormalSmall" }) do
+        local file, _, flags = text:GetFont()
+        if file ~= font or flags ~= "OUTLINE" then edged = false end   -- (each in the font it had)
+    end
+end
+OUT("labels with a dark edge: " .. tostring(edged))
 local dim = 0
 for _, w in ipairs(ALL_WIDGETS) do
     if w.kind == "Texture" and w.desat == 0.35 and w:IsVisible() then dim = dim + 1 end

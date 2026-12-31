@@ -217,6 +217,12 @@ function Widget:SetThickness(t) self.thickness = t end
 function Widget:SetText(t) self.text = t ~= nil and tostring(t) or "" end
 function Widget:GetText() return self.text end
 function Widget:SetFormattedText(f, ...) self.text = f:format(...) end
+function Widget:GetFont()
+    local f = self.font
+    if f then return f[1], f[2], f[3] end
+    return self.template or "GameFontNormal", 12, ""
+end
+function Widget:SetFont(font, height, flags) self.font = { font, height, flags } end
 function Widget:SetTextColor(r, g, b) self.textColor = self.textColor or {}; self.textColor[1], self.textColor[2], self.textColor[3] = r, g, b end
 -- buttons, edit boxes, check buttons, status bars
 function Widget:SetEnabled(on) self.disabled = not on end
