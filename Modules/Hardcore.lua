@@ -276,11 +276,11 @@ local GOLD = { 1, 0.82, 0 }
 local CARD_W, CARD_H, GAP = 176, 220, 12
 local CARDS = {
     { mode = true, name = "HC_ASK_ON", tip = "HC_ASK_ON_TIP", map = 1428, tint = { 1, 0.55, 0.45 },
-      icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01" },
+      cutout = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8" },
     { mode = false, name = "HC_ASK_OFF", tip = "HC_ASK_OFF_TIP", map = 1429, tint = { 0.8, 1, 0.8 },
       icon = "Interface\\Icons\\INV_Misc_Map_01" },
     { mode = "auto", name = "HC_ASK_AUTO", tip = "HC_ASK_AUTO_TIP", map = 947, tint = { 0.75, 0.85, 1 },
-      icon = "Interface\\Icons\\Trade_Engineering" },
+      atlas = "mechagon-projects" },
 }
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
@@ -321,10 +321,18 @@ local function Card(parent, i, c)
     card:SetBackdropBorderColor(0.35, 0.33, 0.28, 1)
     -- the icon in the middle, alone (at about its own 64 px on screen: sharp)
     card.icon = card:CreateTexture(nil, "ARTWORK")
-    card.icon:SetTexture(c.icon)
-    card.icon:SetSize(54, 54)
     card.icon:SetPoint("CENTER", 0, 8)
-    card.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)   -- (without the icon's own frame)
+    if c.atlas then   -- (cut out, no ground of its own)
+        card.icon:SetAtlas(c.atlas)
+        card.icon:SetSize(64, 64)
+    elseif c.cutout then
+        card.icon:SetTexture(c.cutout)
+        card.icon:SetSize(60, 60)
+    else
+        card.icon:SetTexture(c.icon)
+        card.icon:SetSize(54, 54)
+        card.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)   -- (without the icon's own frame)
+    end
     card.name = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     card.name:SetPoint("BOTTOM", 0, 40)
     card.tip = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")

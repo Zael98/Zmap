@@ -12,7 +12,7 @@ for i, card in ipairs(ask.cards) do
     for _, region in ipairs(card.regions or {}) do if type(region.file) == "number" then pictures = pictures + 1 end end
 end
 OUT(("3 s on: shown %s, title %s, cards %s"):format(tostring(ask:IsShown()), ask.title:GetText(), table.concat(names, " / ")))
-OUT(("map pictures %d, icons %s / %s / %s"):format(pictures, ask.cards[1].icon.file, ask.cards[2].icon.file, ask.cards[3].icon.file))
+OUT(("map pictures %d, icons %s / %s / %s"):format(pictures, ask.cards[1].icon.file, ask.cards[2].icon.file, ask.cards[3].icon.atlas))
 ask.cards[1].scripts.OnEnter(ask.cards[1])
 OUT(("hovered card lit: %s"):format(tostring(ask.cards[1].dim.color and ask.cards[1].dim.color[4] == 0)))
 -- a /reload before answering: asked again

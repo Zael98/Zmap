@@ -58,7 +58,7 @@ CHECKS = {
                      r"^listed at the end: ZmapFrame,ZmapMenu$", r"^errors 0$"]),
     "hcask": (False, [r"^at login: window false$",
                       r"^3 s on: shown true, title Zmap . Modo Hardcore, cards Hardcore \(Peligros y avisos en todos los reinos\) / Normal \(Sin peligros ni avisos\) / Autom.tico \(Solo en reinos Hardcore \(recomendado\)\)$",
-                      r"^map pictures 12, icons Interface\\Icons\\INV_Misc_Bone_HumanSkull_01 / Interface\\Icons\\INV_Misc_Map_01 / Interface\\Icons\\Trade_Engineering$",
+                      r"^map pictures 12, icons Interface\\TargetingFrame\\UI-RaidTargetingIcon_8 / Interface\\Icons\\INV_Misc_Map_01 / mechagon-projects$",
                       r"^hovered card lit: true$",
                       r"^after a reload: asked again true$",
                       r"^always on: shown false, active true, saved true$",
