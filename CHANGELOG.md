@@ -1,5 +1,11 @@
 # Zmap
 
+## 1.7.17 — Hardcore mode
+
+- **Hardcore mode**: on a Hardcore realm, Zmap shows what can kill you at your level. On the map (layer "Dangers"): elites up to 3 levels below you or above (golden skull), enemies 5 levels or more above you (red skull) and 3 or 4 above (red dot), with their level and why on hover. A warning and a sound when you get within 60 yards of an elite or of an enemy 5 levels above you (not in combat, not on a flight, at most one every 30 seconds, and the same enemy not twice in 5 minutes). The same dangers as dots on the minimap. Each with its own switch, in a new "Hardcore" group of the layers panel.
+- Off a Hardcore realm nothing of it is shown, offered or looked for.
+- A new character is asked once, in a window, how it wants it: **Hardcore** (on every realm), **Normal** (off) or **Automatic** (only on Hardcore realms, recommended). `/zmap hardcore ask` opens that window again; `/zmap hardcore on | off | auto` sets it directly.
+
 ## 1.7.16 — Guards' directions
 
 - **Guards' directions**: the place a guard shows you is on Zmap too, with its name, in the layer of Blizzard's map pin. A click sends Zmap's arrow there; right-click to keep a Zmap pin there instead.
