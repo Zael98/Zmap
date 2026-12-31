@@ -239,15 +239,12 @@ end
 -- /zmap hardcore [on | off | auto]
 --------------------------------------------------------------------------------------------------------------
 
-local WORDS = { on = true, si = true, yes = true, off = false, no = false }
-ns.commands.hardcore = function(rest)
-    local word = ns.Fold(rest or "")
-    if word == "auto" then
-        ns.char.hardcore = nil
-    elseif WORDS[word] ~= nil then
-        ns.char.hardcore = WORDS[word]
-    end
-    if word == "auto" or ns.char.hardcore == nil then ns.Print(L.HC_MODE_AUTO) end
+-- the mode for this character: "auto" (the realm's), true (on) or false (off); says which it is now
+function H.Set(mode)
+    if mode == "auto" then ns.char.hardcore = nil else ns.char.hardcore = mode end
+    ns.char.hardcoreAsk = nil   -- (chosen: the question of a new character is answered)
+    ns.char.hardcoreTold = true
+    if mode == "auto" then ns.Print(L.HC_MODE_AUTO) end
     ns.Print(H.Active() and L.HC_MODE_ON or L.HC_MODE_OFF)
     Watch()
     ns.Fire("ZMAP_OPTION", "hardcore")
@@ -255,9 +252,67 @@ ns.commands.hardcore = function(rest)
     ns.MinimapPins.Update()
 end
 
+local WORDS = { on = true, si = true, yes = true, off = false, no = false }
+ns.commands.hardcore = function(rest)
+    local word = ns.Fold(rest or "")
+    if word == "auto" then
+        H.Set("auto")
+    elseif WORDS[word] ~= nil then
+        H.Set(WORDS[word])
+    else   -- (no word: what it is now)
+        if ns.char.hardcore == nil then ns.Print(L.HC_MODE_AUTO) end
+        ns.Print(H.Active() and L.HC_MODE_ON or L.HC_MODE_OFF)
+    end
+end
+
+--------------------------------------------------------------------------------------------------------------
+-- A new character is asked once, in a window in the middle of the screen: auto, always on or off
+--------------------------------------------------------------------------------------------------------------
+
+local ask
+function H.Ask()
+    if not ask then
+        ask = CreateFrame("Frame", "ZmapHardcoreAsk", UIParent, "BackdropTemplate")
+        ask:SetSize(420, 212)
+        ask:SetPoint("CENTER", 0, 80)
+        ask:SetFrameStrata("FULLSCREEN_DIALOG")
+        ns.Dark(ask, 0.97, 1, 0.07)
+        ask:EnableMouse(true)
+        ask.title = ask:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        ask.title:SetPoint("TOP", 0, -16)
+        ask.text = ask:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        ask.text:SetPoint("TOP", 0, -46)
+        ask.text:SetWidth(380)
+        ask.text:SetJustifyH("CENTER")
+        ask.buttons = {}
+        local choices = { { "HC_ASK_AUTO", "auto" }, { "HC_ASK_ON", true }, { "HC_ASK_OFF", false } }
+        for i, c in ipairs(choices) do
+            local b = CreateFrame("Button", nil, ask, "UIPanelButtonTemplate")
+            b:SetSize(124, 24)
+            b:SetPoint("BOTTOM", (i - 2) * 132, 16)
+            b.label, b.mode = c[1], c[2]
+            b:SetScript("OnClick", function()
+                ask:Hide()
+                H.Set(b.mode)
+            end)
+            ask.buttons[i] = b
+        end
+    end
+    ask.title:SetText(L.HC_ASK_TITLE)
+    ask.text:SetText(L.HC_ASK_TEXT)
+    for _, b in ipairs(ask.buttons) do b:SetText(L[b.label]) end
+    ask:Show()
+    return ask
+end
+
 ns.On("PLAYER_LOGIN", function()
     Watch()
-    if H.Active() and not ns.char.hardcoreTold then   -- (once per character)
+    if ns.charNew then ns.char.hardcoreAsk = true end   -- (asked until answered, even after a /reload)
+    if ns.char.hardcoreAsk then
+        C_Timer.After(3, ns.Guard(function()   -- (once the loading screen is gone)
+            if ns.char.hardcoreAsk then H.Ask() end
+        end))
+    elseif H.Active() and not ns.char.hardcoreTold then   -- (once per character)
         ns.char.hardcoreTold = true
         ns.Print(L.HC_MODE_ON)
     end

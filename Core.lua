@@ -159,6 +159,7 @@ end
 ns.On("ADDON_LOADED", function(name)
     if name ~= ADDON then return end
     ZmapDB = type(ZmapDB) == "table" and ZmapDB or {}
+    ns.charNew = type(ZmapCharDB) ~= "table"   -- (the first time Zmap runs for this character)
     ZmapCharDB = type(ZmapCharDB) == "table" and ZmapCharDB or {}
     local db = ZmapDB
     db.opt = db.opt or {}              -- what you set yourself, where it differs from the defaults (ns.Opt)
