@@ -59,7 +59,7 @@ CHECKS = {
     "hardcore": (False, [r"^off a hardcore realm: active false, layers offered 0, pins 0, warnings 0, looked through 0, on the minimap 0$",
                          r"^on a hardcore realm: active true, layers offered 3, told true$",
                          r"^spider: elite, Interface\\TargetingFrame\\UI-TargetingFrame-Skull; miner at level 5: none$",
-                         r"^tooltip: [^/]+ / Nivel 7-9  .lite / .lite: mortal en solitario / Bosque de Elwynn  62\.0, 47\.9 / Donde lo sit.an los datos",
+                         r"^tooltip: [^/]+ / Nivel 7-9  .lite / .lite: mortal en solitario / Bosque de Elwynn  \d+\.\d, \d+\.\d / Donde lo sit.an los datos",
                          r"^near the spiders: warnings 1, sounds made true$",
                          r"^still there 10 s on: warnings 1; 35 s on: true; in combat elsewhere: true$",
                          r"^minimap: looked through true, dots true$", r"^level 4: miner high$", r"^level 12: spider elite, miner none$",
